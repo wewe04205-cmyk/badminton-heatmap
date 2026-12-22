@@ -138,24 +138,79 @@ def _fit_line_from_points(pts: np.ndarray) -> tuple[float, float, float, float]:
     return (float(x0 - vx * 2000), float(y0 - vy * 2000), float(x0 + vx * 2000), float(y0 + vy * 2000))
 
 
+def _score_bwf_alignment(corners: np.ndarray, lines_mask_dilated: np.ndarray, h: int, w: int) -> float:
+    """Score how tightly a candidate [TL, TR, BR, BL] trapezoid matches white BWF lines."""
+    top_w = float(corners[1, 0] - corners[0, 0])
+    bot_w = float(corners[2, 0] - corners[3, 0])
+    if top_w < w * 0.15 or bot_w < w * 0.32 or bot_w <= top_w:
+        return -1.0
+    taper = top_w / bot_w
+    if taper < 0.35 or taper > 0.90:
+        return -1.0
+    if corners[:, 0].min() < -0.1 * w or corners[:, 0].max() > 1.1 * w:
+        return -1.0
+    if corners[:, 1].min() < -0.05 * h or corners[:, 1].max() > 1.05 * h:
+        return -1.0
+    left_h = float(corners[3, 1] - corners[0, 1])
+    right_h = float(corners[2, 1] - corners[1, 1])
+    if min(left_h, right_h) < h * 0.28:
+        return -1.0
+
+    _, H_inv = compute_homography(corners)
+    t_vals = np.linspace(0.0, 1.0, 40, dtype=np.float32)
+    hits = 0.0
+    total = 0.0
+    for p1_m, p2_m in BWF_LINES_M:
+        if p1_m[1] == NET_Y_M and p2_m[1] == NET_Y_M:
+            continue
+        seg_m = np.stack(
+            [
+                p1_m[0] + t_vals * (p2_m[0] - p1_m[0]),
+                p1_m[1] + t_vals * (p2_m[1] - p1_m[1]),
+            ],
+            axis=1,
+        )
+        proj = project_points(seg_m, H_inv)
+        xs = np.round(proj[:, 0]).astype(np.int32)
+        ys = np.round(proj[:, 1]).astype(np.int32)
+        inb = (xs >= 0) & (xs < w) & (ys >= 0) & (ys < h)
+        if np.any(inb):
+            hits += float((lines_mask_dilated[ys[inb], xs[inb]] > 0).sum())
+            total += float(len(xs))
+        else:
+            total += float(len(xs))
+    if total <= 0:
+        return -1.0
+    return hits / total
+
+
 def auto_detect_court_corners(frame: np.ndarray) -> np.ndarray:
     """Automatically detect the 4 outer BWF doubles court corners [TL, TR, BR, BL] using OpenCV.
 
     Algorithm:
-    1. Segment the green or blue court mat in HSV space and keep the largest central region.
-    2. Extract bright white court-line pixels strictly inside the dilated mat mask.
-    3. Detect straight line segments with probabilistic Hough transform (HoughLinesP).
-    4. Separate nearly-horizontal lines (far & near baselines) and angled vertical sidelines
-       (outer left & outer right doubles sidelines).
-    5. Fit robust Huber lines and intersect them to obtain [TL, TR, BR, BL].
+    1. Segment green or blue court mat strictly by **central court ROI** dominance
+       (prevents large blue arena surrounds on Denmark/China Open from hijacking a green court).
+    2. Extract bright white court-line pixels strictly inside the eroded mat mask.
+    3. Detect straight line segments with probabilistic Hough transform (HoughLinesP),
+       enforcing perspective slope sign (left sidelines lean inward upward, right lean inward upward).
+    4. Score up to top-3 left × top-3 right sideline clusters (and top/2nd-top baseline clusters)
+       against the official 12-line BWF court model via `_score_bwf_alignment`.
     """
     h, w = frame.shape[:2]
     hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
 
-    # Support green courts (most BWF tournaments) and blue courts (e.g., HYLO Open)
-    green_mask = cv2.inRange(hsv, np.array([35, 35, 35]), np.array([95, 255, 255]))
-    blue_mask = cv2.inRange(hsv, np.array([95, 55, 40]), np.array([130, 255, 255]))
-    mat_mask = green_mask if int(cv2.countNonZero(green_mask)) >= int(cv2.countNonZero(blue_mask)) else blue_mask
+    # Support green courts (including blue-surround arenas like Denmark/China Open)
+    # and genuinely blue courts (e.g., HYLO Open) by sampling the central court ROI.
+    green_mask = cv2.inRange(hsv, np.array([35, 35, 35]), np.array([92, 255, 255]))
+    blue_mask = cv2.inRange(hsv, np.array([96, 55, 40]), np.array([130, 255, 255]))
+    ry0, ry1 = int(h * 0.42), int(h * 0.84)
+    rx0, rx1 = int(w * 0.30), int(w * 0.70)
+    green_center = int(cv2.countNonZero(green_mask[ry0:ry1, rx0:rx1]))
+    blue_center = int(cv2.countNonZero(blue_mask[ry0:ry1, rx0:rx1]))
+    if green_center > 500 and green_center >= 0.45 * blue_center:
+        mat_mask = green_mask
+    else:
+        mat_mask = blue_mask
 
     kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (11, 11))
     mat_mask = cv2.morphologyEx(mat_mask, cv2.MORPH_CLOSE, kernel, iterations=2)
@@ -165,29 +220,32 @@ def auto_detect_court_corners(frame: np.ndarray) -> np.ndarray:
     if not contours:
         raise RuntimeError("No court mat region detected in frame.")
 
-    largest = max(contours, key=cv2.contourArea)
+    # Prefer the largest contour overlapping the central ROI (ignores stray side green/blue banners)
+    def contour_center_score(cnt: np.ndarray) -> float:
+        m = np.zeros((h, w), dtype=np.uint8)
+        cv2.drawContours(m, [cnt], -1, 255, -1)
+        overlap = int(cv2.countNonZero(m[ry0:ry1, rx0:rx1]))
+        return float(overlap) * 4.0 + float(cv2.contourArea(cnt))
+
+    largest = max(contours, key=contour_center_score)
     hull = cv2.convexHull(largest)
     clean_mat = np.zeros((h, w), dtype=np.uint8)
     cv2.fillConvexPoly(clean_mat, hull, 255)
-    # Slightly erode so arena barriers/decals outside the mat do not pollute line detection
-    erode_k = cv2.getStructuringElement(cv2.MORPH_RECT, (7, 7))
-    inner_mat = cv2.erode(clean_mat, erode_k, iterations=1)
 
     # Extract crisp white court lines using local adaptive lightness + low saturation
     lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB)
     l_chan = lab[:, :, 0]
     s_chan = hsv[:, :, 1]
     gray_blur = cv2.GaussianBlur(l_chan, (5, 5), 0)
-    # White line pixels are noticeably brighter than surrounding court mat
     tophat_k = cv2.getStructuringElement(cv2.MORPH_RECT, (15, 15))
     tophat = cv2.morphologyEx(gray_blur, cv2.MORPH_TOPHAT, tophat_k)
     _, white_th = cv2.threshold(tophat, 20, 255, cv2.THRESH_BINARY)
     low_sat = cv2.inRange(s_chan, 0, 125)
     bright = cv2.inRange(l_chan, 130, 255)
     lines_mask = cv2.bitwise_and(white_th, cv2.bitwise_and(low_sat, bright))
-    # Dilate mat slightly less restrictively so far baseline near the edge of the mat is preserved
     inner_mat_loose = cv2.erode(clean_mat, cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3)), iterations=1)
     lines_mask = cv2.bitwise_and(lines_mask, inner_mat_loose)
+    lines_mask_dilated = cv2.dilate(lines_mask, cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5)), iterations=1)
 
     raw_lines = cv2.HoughLinesP(
         lines_mask,
@@ -198,7 +256,6 @@ def auto_detect_court_corners(frame: np.ndarray) -> np.ndarray:
         maxLineGap=30,
     )
 
-    # Also build hull-based fallback corners in case white lines are faint
     approx_pts = hull.reshape(-1, 2).astype(np.float32)
     s = approx_pts.sum(axis=1)
     diff = np.diff(approx_pts, axis=1).reshape(-1)
@@ -233,20 +290,23 @@ def auto_detect_court_corners(frame: np.ndarray) -> np.ndarray:
         mid_x = 0.5 * (x1 + x2)
         mid_y = 0.5 * (y1 + y2)
         if angle < 6.0 and length >= w * 0.10:
-            # Exclude bottom floor banners by keeping reasonable court band
             if h * 0.25 <= mid_y <= h * 0.99:
                 horiz_segs.append((x1, y1, x2, y2, mid_y))
         elif 40.0 <= angle <= 88.0 and length >= h * 0.08:
-            # Keep angled perspective sidelines (exclude net posts which are nearly vertical >= 88 deg)
-            if mid_x < cx:
-                left_segs.append((x1, y1, x2, y2, mid_x))
+            # Normalize top->bottom and enforce true perspective converging slope sign
+            if y1 <= y2:
+                xt, yt, xb, yb = x1, y1, x2, y2
             else:
-                right_segs.append((x1, y1, x2, y2, mid_x))
+                xt, yt, xb, yb = x2, y2, x1, y1
+            slope = (xb - xt) / max(1.0, yb - yt)
+            if mid_x < cx and -1.10 <= slope <= -0.04:
+                left_segs.append((xt, yt, xb, yb, mid_x))
+            elif mid_x >= cx and 0.04 <= slope <= 1.10:
+                right_segs.append((xt, yt, xb, yb, mid_x))
 
     if len(horiz_segs) < 2 or not left_segs or not right_segs:
         return hull_corners
 
-    # Pick outermost left & right angled sidelines (evaluated at vertical reference y = 0.70 * h)
     y_ref = 0.70 * h
 
     def x_at_y(seg_t: tuple, yv: float) -> float:
@@ -255,14 +315,6 @@ def auto_detect_court_corners(frame: np.ndarray) -> np.ndarray:
             return 0.5 * (x1 + x2)
         return x1 + (yv - y1) * (x2 - x1) / (y2 - y1)
 
-    left_with_x = sorted([(x_at_y(s_, y_ref), s_) for s_ in left_segs], key=lambda p: p[0])
-    right_with_x = sorted([(x_at_y(s_, y_ref), s_) for s_ in right_segs], key=lambda p: p[0], reverse=True)
-
-    lx_outer = left_with_x[0][0]
-    rx_outer = right_with_x[0][0]
-    left_cluster = [s_ for xv, s_ in left_with_x if abs(xv - lx_outer) <= w * 0.015]
-    right_cluster = [s_ for xv, s_ in right_with_x if abs(xv - rx_outer) <= w * 0.015]
-
     def pts_of(cluster: list[tuple[float, float, float, float, float]]) -> np.ndarray:
         arr = []
         for x1, y1, x2, y2, _ in cluster:
@@ -270,56 +322,88 @@ def auto_detect_court_corners(frame: np.ndarray) -> np.ndarray:
             arr.append([x2, y2])
         return np.array(arr, dtype=np.float32)
 
-    left_line = _fit_line_from_points(pts_of(left_cluster))
-    right_line = _fit_line_from_points(pts_of(right_cluster))
+    def build_x_clusters(segs: list[tuple[float, float, float, float, float]], reverse: bool, max_k: int = 3):
+        items = sorted([(x_at_y(s_, y_ref), s_) for s_ in segs], key=lambda p: p[0], reverse=reverse)
+        clusters: list[list[tuple[float, float, float, float, float]]] = []
+        anchors: list[float] = []
+        for xv, seg_ in items:
+            if not anchors or abs(xv - anchors[-1]) > w * 0.015:
+                clusters.append([seg_])
+                anchors.append(xv)
+            else:
+                clusters[-1].append(seg_)
+        return clusters[:max_k]
 
-    # Filter horizontal lines to those that actually lie inside the left/right sideline trapezoid
-    # (rejects net tape cable above the court & sponsor decals outside the sidelines!)
-    def inside_court_band(seg_t: tuple[float, float, float, float, float]) -> bool:
-        x1, y1, x2, y2, my = seg_t
-        xl = x_at_y(left_line, my)
-        xr = x_at_y(right_line, my)
-        span = xr - xl
-        if span < w * 0.18:
-            return False
-        seg_x_lo, seg_x_hi = min(x1, x2), max(x1, x2)
-        return seg_x_lo >= xl - span * 0.08 and seg_x_hi <= xr + span * 0.08
+    def build_y_clusters(segs: list[tuple[float, float, float, float, float]]):
+        items = sorted(segs, key=lambda t: t[4])
+        clusters: list[list[tuple[float, float, float, float, float]]] = []
+        anchors: list[float] = []
+        for seg_ in items:
+            if not anchors or abs(seg_[4] - anchors[-1]) > h * 0.018:
+                clusters.append([seg_])
+                anchors.append(seg_[4])
+            else:
+                clusters[-1].append(seg_)
+        return clusters
 
-    # Compute the mat's top edge Y inside the central 50% of the trapezoid to reject elevated net tape
-    court_xs = np.where(clean_mat.max(axis=0) > 0)[0]
-    mat_top_y = float(np.percentile(np.where(clean_mat[:, int(cx - w * 0.12):int(cx + w * 0.12)] > 0)[0], 2))
-    horiz_valid = [s_ for s_ in horiz_segs if inside_court_band(s_) and s_[4] >= mat_top_y + 3]
-    if len(horiz_valid) < 2:
-        horiz_valid = horiz_segs
+    left_clusters = build_x_clusters(left_segs, reverse=False, max_k=3)
+    right_clusters = build_x_clusters(right_segs, reverse=True, max_k=3)
 
-    horiz_valid.sort(key=lambda t: t[4])
-    min_y = horiz_valid[0][4]
-    max_y = horiz_valid[-1][4]
-    top_cluster = [s_ for s_ in horiz_valid if abs(s_[4] - min_y) <= h * 0.018]
-    bot_cluster = [s_ for s_ in horiz_valid if abs(s_[4] - max_y) <= h * 0.018]
+    central_band = clean_mat[:, int(cx - w * 0.12) : int(cx + w * 0.12)]
+    nz_y = np.where(central_band > 0)[0]
+    mat_top_y = float(np.percentile(nz_y, 2)) if len(nz_y) else h * 0.25
 
-    top_line = _fit_line_from_points(pts_of(top_cluster))
-    bot_line = _fit_line_from_points(pts_of(bot_cluster))
+    best_score = -1.0
+    best_corners: np.ndarray | None = None
 
-    tl = _line_intersection(top_line, left_line)
-    tr = _line_intersection(top_line, right_line)
-    br = _line_intersection(bot_line, right_line)
-    bl = _line_intersection(bot_line, left_line)
+    for lc in left_clusters:
+        left_line = _fit_line_from_points(pts_of(lc))
+        for rc in right_clusters:
+            right_line = _fit_line_from_points(pts_of(rc))
 
-    if any(p is None for p in (tl, tr, br, bl)):
-        return hull_corners
+            def inside_band(seg_t: tuple[float, float, float, float, float]) -> bool:
+                x1, y1, x2, y2, my = seg_t
+                xl = x_at_y(left_line, my)
+                xr = x_at_y(right_line, my)
+                span = xr - xl
+                if span < w * 0.18:
+                    return False
+                seg_x_lo, seg_x_hi = min(x1, x2), max(x1, x2)
+                return seg_x_lo >= xl - span * 0.08 and seg_x_hi <= xr + span * 0.08
 
-    corners = np.array([tl, tr, br, bl], dtype=np.float32)
-    # Sanity check: trapezoid must be valid (top narrower than bottom, positive area, inside frame margin)
-    top_w = corners[1, 0] - corners[0, 0]
-    bot_w = corners[2, 0] - corners[3, 0]
-    if top_w < w * 0.15 or bot_w < w * 0.35 or bot_w <= top_w:
-        return hull_corners
-    if corners[:, 0].min() < -0.1 * w or corners[:, 0].max() > 1.1 * w:
-        return hull_corners
-    if corners[:, 1].min() < -0.05 * h or corners[:, 1].max() > 1.05 * h:
-        return hull_corners
-    return corners
+            hv = [s_ for s_ in horiz_segs if inside_band(s_) and s_[4] >= mat_top_y + 3]
+            if len(hv) < 2:
+                hv = [s_ for s_ in horiz_segs if inside_band(s_)]
+            if len(hv) < 2:
+                continue
+
+            y_clusters = build_y_clusters(hv)
+            if len(y_clusters) < 2:
+                continue
+
+            top_cands = y_clusters[: min(5, len(y_clusters) - 1)]
+            bot_cands = y_clusters[max(1, len(y_clusters) - 3) :]
+            for tc in top_cands:
+                top_line = _fit_line_from_points(pts_of(tc))
+                for bc in bot_cands:
+                    if bc is tc:
+                        continue
+                    bot_line = _fit_line_from_points(pts_of(bc))
+                    tl = _line_intersection(top_line, left_line)
+                    tr = _line_intersection(top_line, right_line)
+                    br = _line_intersection(bot_line, right_line)
+                    bl = _line_intersection(bot_line, left_line)
+                    if any(p is None for p in (tl, tr, br, bl)):
+                        continue
+                    cand = np.array([tl, tr, br, bl], dtype=np.float32)
+                    score = _score_bwf_alignment(cand, lines_mask_dilated, h, w)
+                    if score > best_score:
+                        best_score = score
+                        best_corners = cand
+
+    if best_corners is not None and best_score >= 0.18:
+        return best_corners
+    return hull_corners
 
 
 def compute_median_background(video_path: str | Path, num_samples: int = 35, max_sec: float | None = None) -> np.ndarray:

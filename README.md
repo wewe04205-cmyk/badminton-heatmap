@@ -40,6 +40,13 @@ Hệ thống hoàn chỉnh tự động tạo **bản đồ nhiệt (heatmap) v�
 
 ---
 
+## Test nhanh trên video cầu lông bất kỳ (Google Colab 1-Click)
+Muốn chạy thử mô hình `models/best.pt` tự train trên một trận đấu khác mà không cần cài Python trên máy? Mở trực tiếp notebook chuyên dụng (có sẵn công cụ **click tay 4 góc sân** nếu góc quay khó):
+
+- **[Mở trên Google Colab (`notebooks/test_any_video_colab.ipynb`)](https://colab.research.google.com/github/wewe04205-cmyk/badminton-heatmap/blob/main/notebooks/test_any_video_colab.ipynb)**
+
+---
+
 ## Hướng dẫn chạy lại nhanh
 
 ```bash
