@@ -214,20 +214,43 @@ def build_summary_card(panel_path: Path, model_metrics: dict, tac_stats: dict) -
     return cv2.cvtColor(np.array(img_pil), cv2.COLOR_RGB2BGR)
 
 
+def _build_heatmap_luts() -> tuple[np.ndarray, np.ndarray]:
+    """Build 256-entry BGR color LUT & alpha LUT matching generate_heatmap.py (D3 style)."""
+    stops = [
+        (0.00, (0.11, 0.42, 0.59, 0.00)),
+        (0.10, (0.11, 0.42, 0.59, 0.00)),
+        (0.14, (0.11, 0.42, 0.59, 0.85)),
+        (0.38, (0.13, 0.69, 0.60, 0.88)),
+        (0.54, (0.45, 0.76, 0.34, 0.90)),
+        (0.72, (0.69, 0.73, 0.17, 0.91)),
+        (0.89, (0.76, 0.41, 0.12, 0.93)),
+        (1.00, (0.60, 0.16, 0.10, 0.95)),
+    ]
+    xs = np.array([s[0] for s in stops], dtype=np.float32)
+    t = np.linspace(0.0, 1.0, 256, dtype=np.float32)
+    r = np.interp(t, xs, [s[1][0] for s in stops])
+    g = np.interp(t, xs, [s[1][1] for s in stops])
+    b = np.interp(t, xs, [s[1][2] for s in stops])
+    a = np.interp(t, xs, [s[1][3] for s in stops])
+    bgr_lut = np.stack([b, g, r], axis=1) * 255.0
+    return np.clip(bgr_lut, 0, 255).astype(np.uint8), a.astype(np.float32)
+
+
 class MinimapRenderer:
-    """Fast real-time 2D BWF court minimap with live cumulative heatmap."""
+    """Fast real-time 2D BWF court minimap with live cumulative heatmap (D3 style)."""
 
     def __init__(self, width: int = 380, height: int = 580) -> None:
         self.w = width
         self.h = height
-        self.pad_x = 32
-        self.pad_y = 30
+        self.pad_x = 24
+        self.pad_y = 22
         self.scale_x = (width - 2 * self.pad_x) / COURT_WIDTH_M
         self.scale_y = (height - 2 * self.pad_y) / COURT_LENGTH_M
         self.base_court = self._render_base_court()
-        # Accumulator grid for real-time heatmap
-        self.gh, self.gw = 134, 61  # 10 cm resolution!
+        # High-resolution 5 cm accumulator grid matching static heatmap sharpness
+        self.gh, self.gw = 268, 122
         self.accum = np.zeros((self.gh, self.gw), dtype=np.float32)
+        self.bgr_lut, self.alpha_lut = _build_heatmap_luts()
 
     def m_to_px(self, xm: float, ym: float) -> tuple[int, int]:
         px = int(round(self.pad_x + xm * self.scale_x))
@@ -235,11 +258,11 @@ class MinimapRenderer:
         return px, py
 
     def _render_base_court(self) -> np.ndarray:
-        im = np.full((self.h, self.w, 3), (55, 77, 31), dtype=np.uint8)  # Dark green BGR
+        im = np.full((self.h, self.w, 3), (71, 112, 57), dtype=np.uint8)  # #397047 BGR
         tl = self.m_to_px(0.0, 0.0)
         br = self.m_to_px(COURT_WIDTH_M, COURT_LENGTH_M)
-        cv2.rectangle(im, tl, br, (79, 111, 46), -1)  # Matte green court BGR
-        white = (245, 247, 246)
+        cv2.rectangle(im, tl, br, (81, 126, 66), -1)  # #427e51 BGR
+        white = (245, 247, 244)
         cv2.rectangle(im, tl, br, white, 2)
         for sx in (SINGLES_INSET_M, COURT_WIDTH_M - SINGLES_INSET_M):
             cv2.line(im, self.m_to_px(sx, 0), self.m_to_px(sx, COURT_LENGTH_M), white, 2)
@@ -252,8 +275,8 @@ class MinimapRenderer:
             cv2.line(im, self.m_to_px(0, sy), self.m_to_px(COURT_WIDTH_M, sy), white, 2)
         cv2.line(im, self.m_to_px(CENTER_X_M, 0), self.m_to_px(CENTER_X_M, NET_Y_M - SHORT_SERVICE_FROM_NET_M), white, 2)
         cv2.line(im, self.m_to_px(CENTER_X_M, NET_Y_M + SHORT_SERVICE_FROM_NET_M), self.m_to_px(CENTER_X_M, COURT_LENGTH_M), white, 2)
-        # Net bar (amber)
-        cv2.line(im, self.m_to_px(-0.25, NET_Y_M), self.m_to_px(COURT_WIDTH_M + 0.25, NET_Y_M), (102, 209, 255), 3)
+        # Net bar (subtle warm gold)
+        cv2.line(im, self.m_to_px(-0.18, NET_Y_M), self.m_to_px(COURT_WIDTH_M + 0.18, NET_Y_M), (102, 209, 255), 3)
         return im
 
     def add_point(self, xm: float, ym: float) -> None:
@@ -265,25 +288,25 @@ class MinimapRenderer:
     def render(self, current_markers: list[tuple[float, float, tuple[int, int, int], str]], trails: dict[str, list[tuple[float, float]]]) -> np.ndarray:
         canvas = self.base_court.copy()
         if self.accum.max() > 0:
-            blurred = gaussian_filter(self.accum, sigma=2.2)
+            blurred = gaussian_filter(self.accum, sigma=2.2)  # 0.11m on 5cm cells
             mx = float(blurred.max())
             if mx > 0:
-                norm = np.clip(blurred / mx, 0.0, 1.0)
-                norm_u8 = (norm * 255).astype(np.uint8)
-                heat_bgr = cv2.applyColorMap(norm_u8, cv2.COLORMAP_JET)
+                norm = np.clip(blurred / mx, 0.0, 1.0) ** 0.42
+                norm_u8 = np.clip(np.round(norm * 255.0), 0, 255).astype(np.uint8)
+                heat_bgr = self.bgr_lut[norm_u8]
+                alpha_map = self.alpha_lut[norm_u8]
                 # Resize strictly onto the inner court rectangle
                 inner_w = int(round(COURT_WIDTH_M * self.scale_x))
                 inner_h = int(round(COURT_LENGTH_M * self.scale_y))
                 heat_r = cv2.resize(heat_bgr, (inner_w, inner_h), interpolation=cv2.INTER_LINEAR)
-                alpha_r = cv2.resize(norm, (inner_w, inner_h), interpolation=cv2.INTER_LINEAR)
-                alpha_r = np.where(alpha_r > 0.06, np.clip(alpha_r * 0.85 + 0.12, 0.0, 0.85), 0.0)[:, :, None]
+                alpha_r = cv2.resize(alpha_map, (inner_w, inner_h), interpolation=cv2.INTER_LINEAR)[:, :, None]
                 y0, x0 = self.pad_y, self.pad_x
                 roi = canvas[y0:y0 + inner_h, x0:x0 + inner_w].astype(np.float32)
                 blended = heat_r.astype(np.float32) * alpha_r + roi * (1.0 - alpha_r)
                 canvas[y0:y0 + inner_h, x0:x0 + inner_w] = blended.astype(np.uint8)
 
                 # Redraw crisp white court lines over heatmap
-                white = (245, 247, 246)
+                white = (245, 247, 244)
                 tl = self.m_to_px(0.0, 0.0)
                 br = self.m_to_px(COURT_WIDTH_M, COURT_LENGTH_M)
                 cv2.rectangle(canvas, tl, br, white, 2)
@@ -298,7 +321,7 @@ class MinimapRenderer:
                     cv2.line(canvas, self.m_to_px(0, sy), self.m_to_px(COURT_WIDTH_M, sy), white, 1)
                 cv2.line(canvas, self.m_to_px(CENTER_X_M, 0), self.m_to_px(CENTER_X_M, NET_Y_M - SHORT_SERVICE_FROM_NET_M), white, 1)
                 cv2.line(canvas, self.m_to_px(CENTER_X_M, NET_Y_M + SHORT_SERVICE_FROM_NET_M), self.m_to_px(CENTER_X_M, COURT_LENGTH_M), white, 1)
-                cv2.line(canvas, self.m_to_px(-0.25, NET_Y_M), self.m_to_px(COURT_WIDTH_M + 0.25, NET_Y_M), (102, 209, 255), 3)
+                cv2.line(canvas, self.m_to_px(-0.18, NET_Y_M), self.m_to_px(COURT_WIDTH_M + 0.18, NET_Y_M), (102, 209, 255), 3)
 
         # Draw recent trails
         for name, pts in trails.items():

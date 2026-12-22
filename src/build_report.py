@@ -323,12 +323,14 @@ def build_report(repo_root: Path, output_docx: Path) -> None:
         "từ 40 cm đến hơn 1 m dọc theo trục chiều sâu sân.",
     )
     add_heading(doc, "2.3. Ước lượng mật độ hạt nhân (Gaussian Heatmap)", level=2)
+    sigma_m = tac_stats.get("smoothing_sigma_m", 0.11)
     add_body(
         doc,
-        "Sau khi thu thập N điểm tọa độ bàn chân thực tế {(Xᵢ, Yᵢ)} trong 10 phút, mặt sân được rời rạc hóa thành lưới ô vuông đều "
-        "và tích chập với bộ lọc Gaussian 2D (độ lệch chuẩn σ = 0.23 m tương đương bán kính sải bước ngắn quanh vị trí đứng). "
-        "Mật độ sau đó được chuẩn hóa về [0, 1] và ánh xạ sang bảng màu nóng (xanh dương → xanh ngọc → xanh lá → vàng → cam → đỏ) "
-        "kết hợp độ trong suốt để hiển thị rõ trên nền sân chuẩn BWF.",
+        "Sau khi thu thập N điểm tọa độ bàn chân thực tế {(Xᵢ, Yᵢ)} trong 10 phút, mặt sân được rời rạc hóa thành lưới ô vuông mịn "
+        f"(220 × 240 ô trên nửa sân) và tích chập với bộ lọc Gaussian 2D (độ lệch chuẩn σ = {sigma_m:.2f} m) để giữ rõ từng cụm bước chân "
+        "ở lưới, hai biên và cuối sân. Do mật độ tại vị trí trung tâm (base position) cao gấp ~40–50 lần các góc sân, bản đồ được nén dải động "
+        "phi tuyến theo hàm lũy thừa (D / D_max)^0.42 kết hợp ngưỡng tách nền tại 0.10–0.14 và ánh xạ sang bảng màu xanh dương → xanh ngọc → "
+        "xanh lá → vàng ô-liu → cam → đỏ gạch trên nền sân xanh lá chuẩn BWF.",
     )
 
     # ==================== CHƯƠNG 3: PHƯƠNG PHÁP THỰC HIỆN ====================

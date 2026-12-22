@@ -19,7 +19,7 @@ Hệ thống tự động tạo heatmap vùng hoạt động cho 2 VĐV đánh �
 1. Hiệu chuẩn 4 góc sân & tính ma trận Homography `H` (`6.10 m × 13.40 m`).
 2. Phát hiện 2 lớp (`player` + `feet`) bằng kiến trúc **`yolov8n.yaml` huấn luyện 100% từ đầu (`pretrained=False`)**.
 3. Chiếu điểm chạm đất bàn chân qua `H`, lọc trọng tài ngoài sân, xoay tọa độ khi đổi sân Set 1 → Set 2 (`t = 454.5s`), lọc *jump-cut*.
-4. Ước lượng mật độ Gaussian 2D (`σ = 0.23 m`), xuất Heatmap BWF, biểu đồ chiến thuật và video demo `< 2 phút` (2 cửa sổ).
+4. Ước lượng mật độ Gaussian 2D (`σ = 0.11 m`, nén lũy thừa `γ = 0.42`, tách nền `0.10–0.14`), xuất Heatmap BWF, biểu đồ chiến thuật và video demo `< 2 phút` (2 cửa sổ).
 
 ![Tổng quan luồng xử lý](../outputs/heatmap_comparison_panel.png)
 
@@ -28,7 +28,7 @@ Hệ thống tự động tạo heatmap vùng hoạt động cho 2 VĐV đánh �
 ## 2. Cơ sở lý thuyết
 - **YOLOv8 (`yolov8n.yaml`, `pretrained=False`):** Backbone CSPDarknet (C2f) + Neck PAN-FPN + Decoupled Head (`CIoU + DFL + BCE Loss`), khởi tạo trọng số ngẫu nhiên hoàn toàn (~3.0M tham số, file `best.pt` = `5.95 MB`).
 - **Homography (`3 × 3`):** `[sX, sY, s]ᵀ = H · [u, v, 1]ᵀ`, giải từ 4 góc ngoài sân đôi chuẩn BWF `TL(0,0)`, `TR(6.10,0)`, `BR(6.10,13.40)`, `BL(0,13.40)` bằng `cv2.findHomography`.
-- **Gaussian Heatmap 2D:** Lượng tử hóa 5,836 điểm bàn chân trong 10 phút và làm mượt Gaussian (`σ = 0.23 m`).
+- **Gaussian Heatmap 2D:** Lượng tử hóa 5,836 điểm bàn chân trên lưới `220 × 240`, làm mượt Gaussian (`σ = 0.11 m`), nén dải động lũy thừa `(D / D_max)^0.42` và ngưỡng tách nền `0.10–0.14` để hiển thị rõ cả bước chân ở lưới/biên/cuối sân lẫn cụm vị trí trung tâm.
 
 ---
 

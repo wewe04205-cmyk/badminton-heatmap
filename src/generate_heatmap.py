@@ -25,22 +25,26 @@ from court_calibration import (
     SINGLES_INSET_M,
 )
 
-# Matte BWF-style green court palette
-COURT_BG_HEX = "#2e6f4f"
-OUTER_BG_HEX = "#1f4d37"
-LINE_COLOR = "#f5f7f6"
+# Classic matte BWF green court palette matching teacher's reference heatmap
+COURT_BG_HEX = "#427e51"
+OUTER_BG_HEX = "#397047"
+LINE_COLOR = "#f4f7f5"
 
-# Smooth transparency-friendly jet-like heatmap colormap matching heatmap.jpg style
+# Ocean blue -> turquoise -> lime/olive green -> yellow-olive -> burnt orange -> rust red
+# Crisp transparent-to-blue contour edge eliminates muddy haze on empty green court
 HEATMAP_COLORS = [
-    (0.00, (0.10, 0.30, 0.78, 0.00)),
-    (0.10, (0.12, 0.42, 0.85, 0.55)),
-    (0.28, (0.14, 0.72, 0.74, 0.75)),
-    (0.50, (0.36, 0.84, 0.36, 0.84)),
-    (0.72, (0.98, 0.86, 0.16, 0.90)),
-    (0.88, (0.96, 0.45, 0.10, 0.95)),
-    (1.00, (0.82, 0.10, 0.10, 0.98)),
+    (0.00, (0.11, 0.42, 0.59, 0.00)),
+    (0.10, (0.11, 0.42, 0.59, 0.00)),
+    (0.14, (0.11, 0.42, 0.59, 0.85)),
+    (0.38, (0.13, 0.69, 0.60, 0.88)),
+    (0.54, (0.45, 0.76, 0.34, 0.90)),
+    (0.72, (0.69, 0.73, 0.17, 0.91)),
+    (0.89, (0.76, 0.41, 0.12, 0.93)),
+    (1.00, (0.60, 0.16, 0.10, 0.95)),
 ]
 BADMINTON_CMAP = LinearSegmentedColormap.from_list("badminton_heat", HEATMAP_COLORS, N=256)
+DEFAULT_SIGMA_M = 0.11
+DEFAULT_GAMMA = 0.42
 
 
 def draw_bwf_court_ax(ax, half_only: bool = False, show_labels: bool = True, line_lw: float = 2.0) -> None:
@@ -58,20 +62,20 @@ def draw_bwf_court_ax(ax, half_only: bool = False, show_labels: bool = True, lin
     ax.add_patch(rect)
 
     # Outer boundary lines
-    ax.plot([0, COURT_WIDTH_M, COURT_WIDTH_M, 0, 0], [y_min, y_min, y_max, y_max, y_min], color=LINE_COLOR, lw=line_lw, zorder=4)
+    ax.plot([0, COURT_WIDTH_M, COURT_WIDTH_M, 0, 0], [y_min, y_min, y_max, y_max, y_min], color=LINE_COLOR, lw=line_lw, alpha=0.92, zorder=4)
     # Singles sidelines
     for sx in (SINGLES_INSET_M, COURT_WIDTH_M - SINGLES_INSET_M):
-        ax.plot([sx, sx], [y_min, y_max], color=LINE_COLOR, lw=line_lw * 0.9, zorder=4)
+        ax.plot([sx, sx], [y_min, y_max], color=LINE_COLOR, lw=line_lw * 0.9, alpha=0.92, zorder=4)
 
     # Short service lines, doubles long service lines, center lines
     if half_only:
         ss_near = NET_Y_M + SHORT_SERVICE_FROM_NET_M
         dl_near = COURT_LENGTH_M - DOUBLES_LONG_SERVICE_INSET_M
-        ax.plot([0, COURT_WIDTH_M], [ss_near, ss_near], color=LINE_COLOR, lw=line_lw * 0.9, zorder=4)
-        ax.plot([0, COURT_WIDTH_M], [dl_near, dl_near], color=LINE_COLOR, lw=line_lw * 0.9, zorder=4)
-        ax.plot([CENTER_X_M, CENTER_X_M], [ss_near, COURT_LENGTH_M], color=LINE_COLOR, lw=line_lw * 0.9, zorder=4)
-        # Net bar at top edge
-        ax.plot([-0.15, COURT_WIDTH_M + 0.15], [NET_Y_M, NET_Y_M], color="#ffd166", lw=line_lw * 1.8, zorder=5)
+        ax.plot([0, COURT_WIDTH_M], [ss_near, ss_near], color=LINE_COLOR, lw=line_lw * 0.9, alpha=0.92, zorder=4)
+        ax.plot([0, COURT_WIDTH_M], [dl_near, dl_near], color=LINE_COLOR, lw=line_lw * 0.9, alpha=0.92, zorder=4)
+        ax.plot([CENTER_X_M, CENTER_X_M], [ss_near, COURT_LENGTH_M], color=LINE_COLOR, lw=line_lw * 0.9, alpha=0.92, zorder=4)
+        # Clean subtle net edge matching reference style
+        ax.plot([-0.08, COURT_WIDTH_M + 0.08], [NET_Y_M, NET_Y_M], color="#e8f1eb", lw=line_lw * 1.15, alpha=0.95, zorder=5)
     else:
         for sy in (
             NET_Y_M - SHORT_SERVICE_FROM_NET_M,
@@ -79,14 +83,14 @@ def draw_bwf_court_ax(ax, half_only: bool = False, show_labels: bool = True, lin
             DOUBLES_LONG_SERVICE_INSET_M,
             COURT_LENGTH_M - DOUBLES_LONG_SERVICE_INSET_M,
         ):
-            ax.plot([0, COURT_WIDTH_M], [sy, sy], color=LINE_COLOR, lw=line_lw * 0.9, zorder=4)
-        ax.plot([CENTER_X_M, CENTER_X_M], [0.0, NET_Y_M - SHORT_SERVICE_FROM_NET_M], color=LINE_COLOR, lw=line_lw * 0.9, zorder=4)
-        ax.plot([CENTER_X_M, CENTER_X_M], [NET_Y_M + SHORT_SERVICE_FROM_NET_M, COURT_LENGTH_M], color=LINE_COLOR, lw=line_lw * 0.9, zorder=4)
-        # Net dashed highlight
-        ax.plot([-0.2, COURT_WIDTH_M + 0.2], [NET_Y_M, NET_Y_M], color="#ffd166", lw=line_lw * 1.7, ls="-", zorder=5)
+            ax.plot([0, COURT_WIDTH_M], [sy, sy], color=LINE_COLOR, lw=line_lw * 0.9, alpha=0.92, zorder=4)
+        ax.plot([CENTER_X_M, CENTER_X_M], [0.0, NET_Y_M - SHORT_SERVICE_FROM_NET_M], color=LINE_COLOR, lw=line_lw * 0.9, alpha=0.92, zorder=4)
+        ax.plot([CENTER_X_M, CENTER_X_M], [NET_Y_M + SHORT_SERVICE_FROM_NET_M, COURT_LENGTH_M], color=LINE_COLOR, lw=line_lw * 0.9, alpha=0.92, zorder=4)
+        # Net highlight
+        ax.plot([-0.15, COURT_WIDTH_M + 0.15], [NET_Y_M, NET_Y_M], color="#ffd166", lw=line_lw * 1.4, ls="-", zorder=5)
 
-    pad_x = 0.55
-    pad_y = 0.45 if half_only else 0.55
+    pad_x = 0.28
+    pad_y = 0.25 if half_only else 0.35
     ax.set_xlim(-pad_x, COURT_WIDTH_M + pad_x)
     ax.set_ylim(y_max + pad_y, y_min - pad_y)  # Inverted Y: net at top for half-court, far baseline at top for full court
     ax.set_aspect("equal")
@@ -114,20 +118,26 @@ def compute_density_grid(
     ys: np.ndarray,
     y_min: float,
     y_max: float,
-    bins_x: int = 180,
-    bins_y: int = 200,
-    sigma_m: float = 0.24,
+    bins_x: int = 220,
+    bins_y: int = 240,
+    sigma_m: float = DEFAULT_SIGMA_M,
+    gamma: float = DEFAULT_GAMMA,
 ) -> tuple[np.ndarray, list[float]]:
-    """Compute a smooth 2D Gaussian density grid (meters domain)."""
-    x_min_g, x_max_g = -0.35, COURT_WIDTH_M + 0.35
-    y_min_g, y_max_g = y_min - 0.30, y_max + 0.30
-    H, xedges, yedges = np.histogram2d(xs, ys, bins=[bins_x, bins_y], range=[[x_min_g, x_max_g], [y_min_g, y_max_g]])
+    """Compute a crisp 2D Gaussian density grid with power-law dynamic-range compression.
+
+    In singles badminton, base-position density is ~40-50x higher than corners/net wings.
+    Applying (D / D_max)^gamma (gamma=0.42) reveals full-court footwork islands while
+    keeping the central stance peaks distinct.
+    """
+    x_min_g, x_max_g = -0.30, COURT_WIDTH_M + 0.30
+    y_min_g, y_max_g = y_min - 0.25, y_max + 0.25
+    H, _, _ = np.histogram2d(xs, ys, bins=[bins_x, bins_y], range=[[x_min_g, x_max_g], [y_min_g, y_max_g]])
     dx = (x_max_g - x_min_g) / bins_x
     dy = (y_max_g - y_min_g) / bins_y
     grid = gaussian_filter(H.T, sigma=(sigma_m / dy, sigma_m / dx))
     max_val = float(grid.max())
     if max_val > 0:
-        grid = grid / max_val
+        grid = np.clip(grid / max_val, 0.0, 1.0) ** gamma
     extent = [x_min_g, x_max_g, y_max_g, y_min_g]  # Matches inverted Y axis
     return grid, extent
 
@@ -139,13 +149,14 @@ def plot_single_heatmap(
     subtitle: str,
     out_path: Path,
     half_only: bool = True,
-    sigma_m: float = 0.23,
+    sigma_m: float = DEFAULT_SIGMA_M,
+    gamma: float = DEFAULT_GAMMA,
 ) -> None:
     """Save a polished BWF 2D heatmap figure."""
     y_min = NET_Y_M if half_only else 0.0
     y_max = COURT_LENGTH_M
-    bins_y = 190 if half_only else 340
-    grid, extent = compute_density_grid(xs, ys, y_min, y_max, bins_x=170, bins_y=bins_y, sigma_m=sigma_m)
+    bins_y = 240 if half_only else 400
+    grid, extent = compute_density_grid(xs, ys, y_min, y_max, bins_x=220, bins_y=bins_y, sigma_m=sigma_m, gamma=gamma)
 
     fig, ax = plt.subplots(figsize=(6.4, 6.2 if half_only else 8.8), dpi=180)
     fig.patch.set_facecolor("white")
@@ -261,6 +272,8 @@ def plot_comparison_panel(
     df: pd.DataFrame,
     player_names: list[str],
     out_path: Path,
+    sigma_m: float = DEFAULT_SIGMA_M,
+    gamma: float = DEFAULT_GAMMA,
 ) -> None:
     """Create a 3-panel hero figure: [Tracking Frame] -> [Player 1 Heatmap] | [Player 2 Heatmap]."""
     fig, axes = plt.subplots(1, 3, figsize=(15.5, 5.2), dpi=180, gridspec_kw={"width_ratios": [1.35, 1.0, 1.0]})
@@ -286,9 +299,10 @@ def plot_comparison_panel(
             sub["y_norm_m"].to_numpy(),
             NET_Y_M,
             COURT_LENGTH_M,
-            bins_x=160,
-            bins_y=180,
-            sigma_m=0.23,
+            bins_x=220,
+            bins_y=240,
+            sigma_m=sigma_m,
+            gamma=gamma,
         )
         im = ax.imshow(grid, extent=extent, cmap=BADMINTON_CMAP, vmin=0.0, vmax=1.0, interpolation="bilinear", origin="upper", zorder=3)
         ax.set_title(f"{idx + 2}. Heatmap 10p — {pname}\n(n = {len(sub):,} điểm tọa độ)", fontsize=10.5, fontweight="bold", pad=8)
@@ -310,7 +324,8 @@ def main() -> None:
     parser.add_argument("--csv", required=True, help="Input positions_10min.csv path")
     parser.add_argument("--output-dir", required=True, help="Output directory for PNG charts & JSON stats")
     parser.add_argument("--sample-frame", default=None, help="Sample annotated tracking frame for comparison panel")
-    parser.add_argument("--sigma", type=float, default=0.23, help="Gaussian smoothing sigma in meters")
+    parser.add_argument("--sigma", type=float, default=DEFAULT_SIGMA_M, help="Gaussian smoothing sigma in meters")
+    parser.add_argument("--gamma", type=float, default=DEFAULT_GAMMA, help="Power-law density compression exponent")
     args = parser.parse_args()
 
     out_dir = Path(args.output_dir)
@@ -328,6 +343,7 @@ def main() -> None:
         out_path=out_dir / "heatmap_full_court.png",
         half_only=False,
         sigma_m=args.sigma,
+        gamma=args.gamma,
     )
 
     player_names = sorted(df["player_name"].unique().tolist())
@@ -345,17 +361,19 @@ def main() -> None:
             out_path=out_dir / fname,
             half_only=True,
             sigma_m=args.sigma,
+            gamma=args.gamma,
         )
 
     plot_tactical_chart(stats_list, out_dir / "tactical_zones_chart.png")
     sample_p = Path(args.sample_frame) if args.sample_frame else None
-    plot_comparison_panel(sample_p, df, player_names, out_dir / "heatmap_comparison_panel.png")
+    plot_comparison_panel(sample_p, df, player_names, out_dir / "heatmap_comparison_panel.png", sigma_m=args.sigma, gamma=args.gamma)
 
     stats_payload = {
         "total_samples": int(len(df)),
         "time_range_sec": [round(float(df["time_sec"].min()), 2), round(float(df["time_sec"].max()), 2)],
         "direct_feet_pct_overall": round(100.0 * float((df["source"] == "feet").mean()), 2),
         "smoothing_sigma_m": args.sigma,
+        "density_scaling": f"power-law gamma={args.gamma:.2f} (max-normalized, contour cutoff=0.10-0.14)",
         "players": stats_list,
     }
     (out_dir / "tactical_stats.json").write_text(json.dumps(stats_payload, indent=2, ensure_ascii=False), encoding="utf-8")

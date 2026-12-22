@@ -5,7 +5,8 @@
     599.8
   ],
   "direct_feet_pct_overall": 97.41,
-  "smoothing_sigma_m": 0.23,
+  "smoothing_sigma_m": 0.11,
+  "density_scaling": "power-law gamma=0.42 (max-normalized, contour cutoff=0.10-0.14)",
   "players": [
     {
       "player_name": "Kunlavut Vitidsarn",
