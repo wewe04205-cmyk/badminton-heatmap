@@ -1,6 +1,6 @@
 # Heatmap Vùng Hoạt Động Của Vận Động Viên Cầu Lông
 
-Hệ thống hoàn chỉnh tự động tạo **bản đồ nhiệt (heatmap) vùng di chuyển** của 2 vận động viên đánh đơn trong **10 phút thi đấu thực tế** từ video camera góc nghiêng — **KHÔNG dùng MediaPipe / thư viện Pose có sẵn và KHÔNG dùng trọng số YOLO học sẵn (`yolov8n.yaml`, `pretrained=False`)**.
+Hệ thống hoàn chỉnh tự động tạo **bản đồ nhiệt (heatmap) vùng di chuyển** của 2 vận động viên đánh đơn trong **10 phút thi đấu thực tế** từ video camera góc nghiêng —  KHÔNG dùng trọng số YOLO học sẵn 
 
 ![So sánh phát hiện VĐV & Heatmap 10 phút](outputs/heatmap_comparison_panel.png)
 
