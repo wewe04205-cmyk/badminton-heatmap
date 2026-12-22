@@ -203,7 +203,7 @@ def build_report(repo_root: Path, output_docx: Path) -> None:
     p0 = doc.add_paragraph()
     p0.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p0.paragraph_format.space_before = Pt(32)
-    style_run(p0.add_run("TRƯỜNG ĐẠI HỌC / KHOA CÔNG NGHỆ THÔNG TIN\n"), size=13, bold=True, color=DARK_GREEN)
+    style_run(p0.add_run("TRƯỜNG ĐẠI HỌC CÔNG NGHỆ KỸ THUẬT TP.HCM\n"), size=13, bold=True, color=DARK_GREEN)
     style_run(p0.add_run("BỘ MÔN THỊ GIÁC MÁY TÍNH & TRÍ TUỆ NHÂN TẠO"), size=11.5, bold=True, color=MID_GREEN)
 
     p_line = doc.add_paragraph()
@@ -244,19 +244,19 @@ def build_report(repo_root: Path, output_docx: Path) -> None:
         doc,
         ["Thành viên", "MSSV", "Nhiệm vụ chính", "Đóng góp"],
         [
-            ["Huỳnh Hoàng Tuyên", "[MSSV 1]", "Nguồn video, dữ liệu 2 lớp & huấn luyện YOLOv8n from scratch", "25%"],
-            ["Vinh", "[MSSV 2]", "Kiểm soát dữ liệu, huấn luyện mô hình & đánh giá chỉ số", "25%"],
-            ["Trường", "[MSSV 3]", "Hiệu chuẩn 4 góc sân, ma trận Homography & xuất CSV", "25%"],
-            ["Trí", "[MSSV 4]", "Vẽ Heatmap BWF, video demo (< 2 phút) & tổng hợp báo cáo", "25%"],
+            ["Huỳnh Hoàng Tuyên", "25134115", "Nguồn video, dữ liệu 2 lớp & huấn luyện YOLOv8n from scratch", "25%"],
+            ["Nguyễn Phước Vinh", "25134120", "Kiểm soát dữ liệu, huấn luyện mô hình & đánh giá chỉ số", "25%"],
+            ["Nguyễn Thanh Trường", "25134114", "Hiệu chuẩn 4 góc sân, ma trận Homography & xuất CSV", "25%"],
+            ["Phạm Minh Trí", "25134112", "Vẽ Heatmap BWF, video demo (< 2 phút) & tổng hợp báo cáo", "25%"],
         ],
-        col_widths_cm=[4.5, 2.3, 8.1, 2.0],
+        col_widths_cm=[4.8, 2.3, 7.8, 2.0],
     )
 
     p_meta = doc.add_paragraph()
     p_meta.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_meta.paragraph_format.space_before = Pt(46)
-    style_run(p_meta.add_run("Giảng viên hướng dẫn: [Họ tên giảng viên]\n"), size=11, bold=True)
-    style_run(p_meta.add_run("Repository GitHub: [Link repo GitHub của nhóm]\n"), size=10.5, color=MID_GREEN)
+    style_run(p_meta.add_run("Giảng viên hướng dẫn: Bùi Hà Đức\n"), size=11, bold=True)
+    style_run(p_meta.add_run("Repository GitHub: https://github.com/wewe04205-cmyk/badminton-heatmap\n"), size=10.5, color=MID_GREEN)
     style_run(p_meta.add_run("Tháng 12 / 2026"), size=10.5, italic=True, color=TEXT_MUTED)
 
     doc.add_page_break()

@@ -1,12 +1,14 @@
 # BÁO CÁO BÀI TẬP CUỐI KỲ
 ## Tạo Heatmap Vùng Hoạt Động Của Vận Động Viên Cầu Lông
 
+- **Đơn vị:** Trường Đại học Công nghệ kỹ thuật TP.HCM
 - **Nhóm thực hiện (4 sinh viên):**
-  - Huỳnh Hoàng Tuyên (`[MSSV 1]`) — Nguồn video, dữ liệu 2 lớp & huấn luyện `yolov8n.yaml` from scratch
-  - Vinh (`[MSSV 2]`) — Kiểm soát dữ liệu, huấn luyện mô hình & đánh giá chỉ số
-  - Trường (`[MSSV 3]`) — Hiệu chuẩn 4 góc sân, ma trận Homography & xuất CSV
-  - Trí (`[MSSV 4]`) — Vẽ Heatmap BWF, video demo (`< 2 phút`) & tổng hợp báo cáo
-- **Giảng viên hướng dẫn:** `[Họ tên giảng viên]`
+  - Huỳnh Hoàng Tuyên (`25134115`) — Nguồn video, dữ liệu 2 lớp & huấn luyện `yolov8n.yaml` from scratch
+  - Nguyễn Phước Vinh (`25134120`) — Kiểm soát dữ liệu, huấn luyện mô hình & đánh giá chỉ số
+  - Nguyễn Thanh Trường (`25134114`) — Hiệu chuẩn 4 góc sân, ma trận Homography & xuất CSV
+  - Phạm Minh Trí (`25134112`) — Vẽ Heatmap BWF, video demo (`< 2 phút`) & tổng hợp báo cáo
+- **Giảng viên hướng dẫn:** Bùi Hà Đức
+- **Repository GitHub:** https://github.com/wewe04205-cmyk/badminton-heatmap
 - **Dữ liệu kiểm thử 10 phút:** Kunlavut Vitidsarn (THA) vs Shi Yu Qi (CHN) — góc camera cố định toàn sân
 - **Cam kết:** **Không** sử dụng MediaPipe/thư viện Pose có sẵn và **không** sử dụng trọng số YOLO học sẵn (`yolov8n.yaml`, **`pretrained=False`**).
 
