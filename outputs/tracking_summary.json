@@ -1,0 +1,29 @@
+{
+  "video": "test_kunlavut_shiyuqi_10min.mp4",
+  "start_sec": 0.0,
+  "end_sec": 600.0,
+  "duration_min": 10.0,
+  "sampled_frames": 3000,
+  "effective_sample_fps": 5.0,
+  "total_detections": 5869,
+  "direct_feet_detections": 5762,
+  "direct_feet_pct": 98.18,
+  "fallback_detections": 107,
+  "swap_times_sec": [
+    454.5
+  ],
+  "players": {
+    "Kunlavut Vitidsarn": {
+      "samples": 2978,
+      "direct_feet_pct": 99.19,
+      "distance_m_filtered": 950.0,
+      "cut_jumps_ignored": 61
+    },
+    "Shi Yu Qi": {
+      "samples": 2891,
+      "direct_feet_pct": 97.13,
+      "distance_m_filtered": 1023.2,
+      "cut_jumps_ignored": 83
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "method": "Temporal median background subtraction + Lab chroma shadow suppression + court-polygon filtering (zero pose libraries)",
+  "classes": {
+    "0": "player",
+    "1": "feet"
+  },
+  "train": {
+    "images": 282,
+    "players": 564,
+    "feet": 564
+  },
+  "val": {
+    "images": 70,
+    "players": 140,
+    "feet": 140
+  },
+  "test": {
+    "images": 45,
+    "players": 90,
+    "feet": 90
+  },
+  "per_train_clip": {
+    "japan": {
+      "total": 90,
+      "train": 72,
+      "val": 18,
+      "players": 180,
+      "feet": 180
+    },
+    "korea": {
+      "total": 82,
+      "train": 66,
+      "val": 16,
+      "players": 164,
+      "feet": 164
+    },
+    "china": {
+      "total": 90,
+      "train": 72,
+      "val": 18,
+      "players": 180,
+      "feet": 180
+    },
+    "hylo_blue": {
+      "total": 90,
+      "train": 72,
+      "val": 18,
+      "players": 180,
+      "feet": 180
+    }
+  }
+}

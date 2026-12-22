@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Raw downloaded videos & large intermediate caches
+*.mp4
+!outputs/demo_badminton_heatmap.mp4
+*.mkv
+*.webm
+*.avi
+*.part
+*.ytdl
+runs/
+dataset_yolo/
+dataset_raw/
+yolov8n.pt
+yolov8s.pt
+yolo11n.pt
+yolo11s.pt
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.tmp

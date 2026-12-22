@@ -1,0 +1,57 @@
+{
+  "total_samples": 5869,
+  "time_range_sec": [
+    0.0,
+    599.8
+  ],
+  "direct_feet_pct_overall": 98.18,
+  "smoothing_sigma_m": 0.23,
+  "players": [
+    {
+      "player_name": "Kunlavut Vitidsarn",
+      "samples": 2978,
+      "direct_feet_pct": 99.19,
+      "mean_position_m": {
+        "x_norm": 2.89,
+        "y_norm": 10.64,
+        "dist_from_net_m": 3.94
+      },
+      "depth_zones_pct": {
+        "front_net": 3.8,
+        "mid_base": 77.6,
+        "back_rear": 18.6
+      },
+      "lateral_zones_pct": {
+        "left": 20.9,
+        "center": 71.5,
+        "right": 7.7
+      },
+      "filtered_distance_m": 950.0,
+      "avg_active_speed_mps": 1.63,
+      "cut_jumps_ignored": 61
+    },
+    {
+      "player_name": "Shi Yu Qi",
+      "samples": 2891,
+      "direct_feet_pct": 97.13,
+      "mean_position_m": {
+        "x_norm": 2.96,
+        "y_norm": 10.3,
+        "dist_from_net_m": 3.6
+      },
+      "depth_zones_pct": {
+        "front_net": 8.0,
+        "mid_base": 76.4,
+        "back_rear": 15.7
+      },
+      "lateral_zones_pct": {
+        "left": 17.1,
+        "center": 72.2,
+        "right": 10.7
+      },
+      "filtered_distance_m": 1023.2,
+      "avg_active_speed_mps": 1.82,
+      "cut_jumps_ignored": 83
+    }
+  ]
+}

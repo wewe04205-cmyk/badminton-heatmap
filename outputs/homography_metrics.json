@@ -1,0 +1,219 @@
+{
+  "mean_error_px": 1.35,
+  "max_error_px": 4.74,
+  "mean_error_cm": 4.34,
+  "max_error_cm": 15.31,
+  "num_checkpoints": 10,
+  "checkpoints": [
+    {
+      "name": "far_short_left_singles",
+      "true_m": [
+        0.46,
+        4.72
+      ],
+      "projected_px": [
+        398.7,
+        389.5
+      ],
+      "observed_px": [
+        398.62,
+        389.77
+      ],
+      "projected_obs_m": [
+        0.46,
+        4.733
+      ],
+      "error_px": 0.29,
+      "error_cm": 1.27
+    },
+    {
+      "name": "far_short_center",
+      "true_m": [
+        3.05,
+        4.72
+      ],
+      "projected_px": [
+        633.41,
+        389.5
+      ],
+      "observed_px": [
+        632.54,
+        386.23
+      ],
+      "projected_obs_m": [
+        3.04,
+        4.567
+      ],
+      "error_px": 3.39,
+      "error_cm": 15.31
+    },
+    {
+      "name": "far_short_right_singles",
+      "true_m": [
+        5.64,
+        4.72
+      ],
+      "projected_px": [
+        868.12,
+        389.5
+      ],
+      "observed_px": [
+        868.19,
+        389.81
+      ],
+      "projected_obs_m": [
+        5.639,
+        4.734
+      ],
+      "error_px": 0.32,
+      "error_cm": 1.45
+    },
+    {
+      "name": "near_short_left_singles",
+      "true_m": [
+        0.46,
+        8.68
+      ],
+      "projected_px": [
+        352.73,
+        491.66
+      ],
+      "observed_px": [
+        353.01,
+        492.22
+      ],
+      "projected_obs_m": [
+        0.465,
+        8.698
+      ],
+      "error_px": 0.62,
+      "error_cm": 1.86
+    },
+    {
+      "name": "near_short_center",
+      "true_m": [
+        3.05,
+        8.68
+      ],
+      "projected_px": [
+        633.64,
+        491.66
+      ],
+      "observed_px": [
+        633.45,
+        496.4
+      ],
+      "projected_obs_m": [
+        3.048,
+        8.832
+      ],
+      "error_px": 4.74,
+      "error_cm": 15.21
+    },
+    {
+      "name": "near_short_right_singles",
+      "true_m": [
+        5.64,
+        8.68
+      ],
+      "projected_px": [
+        914.56,
+        491.66
+      ],
+      "observed_px": [
+        913.91,
+        492.12
+      ],
+      "projected_obs_m": [
+        5.632,
+        8.695
+      ],
+      "error_px": 0.79,
+      "error_cm": 1.67
+    },
+    {
+      "name": "near_long_left_singles",
+      "true_m": [
+        0.46,
+        12.64
+      ],
+      "projected_px": [
+        284.21,
+        643.92
+      ],
+      "observed_px": [
+        285.19,
+        644.85
+      ],
+      "projected_obs_m": [
+        0.47,
+        12.66
+      ],
+      "error_px": 1.36,
+      "error_cm": 2.22
+    },
+    {
+      "name": "near_long_center",
+      "true_m": [
+        3.05,
+        12.64
+      ],
+      "projected_px": [
+        633.99,
+        643.92
+      ],
+      "observed_px": [
+        633.62,
+        643.17
+      ],
+      "projected_obs_m": [
+        3.047,
+        12.624
+      ],
+      "error_px": 0.83,
+      "error_cm": 1.58
+    },
+    {
+      "name": "near_long_right_singles",
+      "true_m": [
+        5.64,
+        12.64
+      ],
+      "projected_px": [
+        983.77,
+        643.92
+      ],
+      "observed_px": [
+        983.03,
+        644.63
+      ],
+      "projected_obs_m": [
+        5.632,
+        12.655
+      ],
+      "error_px": 1.02,
+      "error_cm": 1.69
+    },
+    {
+      "name": "far_long_center",
+      "true_m": [
+        3.05,
+        0.76
+      ],
+      "projected_px": [
+        633.24,
+        316.2
+      ],
+      "observed_px": [
+        633.31,
+        316.02
+      ],
+      "projected_obs_m": [
+        3.051,
+        0.749
+      ],
+      "error_px": 0.19,
+      "error_cm": 1.14
+    }
+  ]
+}

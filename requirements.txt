@@ -1,0 +1,9 @@
+ultralytics>=8.3.0
+opencv-python>=4.9.0
+numpy>=1.26.0
+pandas>=2.1.0
+scipy>=1.11.0
+matplotlib>=3.8.0
+Pillow>=10.0.0
+python-docx>=1.1.0
+yt-dlp>=2025.0.0

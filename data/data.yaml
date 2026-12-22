@@ -1,0 +1,8 @@
+path: ./dataset_yolo
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: player
+  1: feet
