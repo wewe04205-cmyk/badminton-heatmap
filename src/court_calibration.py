@@ -365,16 +365,42 @@ def draw_bwf_overlay(
         b = (int(round(p_px[1, 0])), int(round(p_px[1, 1])))
         cv2.line(vis, a, b, col, thickness, cv2.LINE_AA)
 
+    h, w = vis.shape[:2]
     names = ["TL (0,0)", "TR (6.1,0)", "BR (6.1,13.4)", "BL (0,13.4)"]
     for i, (x, y) in enumerate(pts):
         pt = (int(round(x)), int(round(y)))
         cv2.circle(vis, pt, 7, (0, 0, 255), -1, cv2.LINE_AA)
         cv2.circle(vis, pt, 9, (255, 255, 255), 2, cv2.LINE_AA)
         if draw_labels:
-            tx = pt[0] + 10 if i in (0, 3) else pt[0] - 135
-            ty = pt[1] + 22 if i in (0, 1) else max(24, pt[1] - 12)
-            cv2.putText(vis, names[i], (max(6, tx), ty), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 0, 0), 4, cv2.LINE_AA)
-            cv2.putText(vis, names[i], (max(6, tx), ty), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 2, cv2.LINE_AA)
+            label = names[i]
+            font = cv2.FONT_HERSHEY_SIMPLEX
+            scale = 0.52
+            (tw, th), base = cv2.getTextSize(label, font, scale, 1)
+            pad_x, pad_y = 7, 5
+            if i == 0:  # TL -> upper-left outside court
+                bx = pt[0] - tw - 18 - pad_x
+                by = pt[1] - th // 2 - 14 - pad_y
+            elif i == 1:  # TR -> upper-right outside court
+                bx = pt[0] + 18 - pad_x
+                by = pt[1] - th // 2 - 14 - pad_y
+            elif i == 2:  # BR -> right outside court
+                bx = pt[0] + 16
+                by = pt[1] - (th + 2 * pad_y) // 2 - 2
+            else:  # BL -> left outside court
+                bx = pt[0] - (tw + 2 * pad_x) - 16
+                by = pt[1] - (th + 2 * pad_y) // 2 - 2
+
+            bw = tw + 2 * pad_x
+            bh = th + 2 * pad_y
+            bx = max(6, min(w - bw - 6, bx))
+            by = max(6, min(h - bh - 6, by))
+
+            # Crisp dark semi-opaque pill box + thin yellow/cyan border
+            overlay_roi = vis[by : by + bh, bx : bx + bw]
+            bg = np.full_like(overlay_roi, (20, 32, 24))
+            cv2.addWeighted(bg, 0.88, overlay_roi, 0.12, 0, dst=overlay_roi)
+            cv2.rectangle(vis, (bx, by), (bx + bw, by + bh), (0, 235, 255), 1, cv2.LINE_AA)
+            cv2.putText(vis, label, (bx + pad_x, by + pad_y + th - 1), font, scale, (245, 252, 248), 1, cv2.LINE_AA)
     return vis
 
 
