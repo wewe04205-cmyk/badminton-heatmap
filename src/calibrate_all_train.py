@@ -30,7 +30,7 @@ def main() -> None:
     odir = Path(args.out_dir)
     odir.mkdir(parents=True, exist_ok=True)
 
-    names = ["train_denmark", "train_japan", "train_korea", "train_china"]
+    names = ["train_japan", "train_korea", "train_china", "train_hylo_blue"]
     tiles = []
     results = {}
 

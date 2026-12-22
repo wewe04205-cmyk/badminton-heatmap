@@ -49,10 +49,13 @@ pip install -r requirements.txt
 # 2. Cắt ảnh tạo dataset từ video riêng (mỗi thành viên đổi --prefix tv1..tv4)
 python src/extract_frames.py --video match.mp4 --output data/frames --prefix tv1 --count 120
 
+# 2b. (Tùy chọn) Tự động gán nhãn 2 lớp (player, feet) thuần OpenCV (trừ nền Lab + khử bóng + lọc đa giác sân)
+python src/label_by_bg_subtraction.py --video match.mp4 --calibration configs/court_corners_train.json --out-dir dataset_yolo/train --prefix japan --max-samples 90 --grid-out outputs/sample_label_grid.jpg
+
 # 3. Huấn luyện từ đầu (hoặc chạy notebooks/train_yolo_colab.ipynb trên Colab GPU T4)
 python src/train_model.py --data dataset_yolo/data.yaml --model yolov8n.yaml --epochs 150 --imgsz 640 --batch 16 --project runs --export-best models/best.pt --results-dir outputs/training_results
 
-# 4. Hiệu chuẩn 4 góc sân (bỏ --interactive để chạy tự động)
+# 4. Hiệu chuẩn 4 góc sân (bỏ --interactive để chạy tự động; dùng calibrate_all_train.py cho 4 clip train)
 python src/court_calibration.py --video test.mp4 --output-json configs/court_corners_test.json --verify-img outputs/court_calibration_verify.jpg --interactive
 
 # 5. Chạy suy luận 10 phút bằng model tự train
@@ -61,6 +64,19 @@ python src/track_and_project.py --video test.mp4 --weights models/best.pt --cali
 # 6. Xuất Heatmap & biểu đồ thống kê chiến thuật
 python src/generate_heatmap.py --csv outputs/positions_10min.csv --output-dir outputs --sample-frame outputs/sample_tracking_frame.jpg
 ```
+
+> **Lưu ý về dữ liệu huấn luyện:** Thư mục ảnh `dataset_yolo/` (397 ảnh từ 4 trận train `japan`, `korea`, `china`, `hylo_blue` + tập test Paris độc lập) được loại trừ qua `.gitignore` để giữ repository gọn nhẹ. Có thể tái lập bước gán nhãn 2 lớp bằng [`src/label_by_bg_subtraction.py`](src/label_by_bg_subtraction.py) (thuần OpenCV, không dùng thư viện Pose hay model học sẵn) và hiệu chuẩn hàng loạt 4 clip train bằng [`src/calibrate_all_train.py`](src/calibrate_all_train.py).
+
+## Cấu trúc thư mục chính
+- `src/extract_frames.py` — Cắt ảnh định kỳ từ video thi đấu.
+- `src/court_calibration.py` — Hiệu chuẩn 4 góc sân (tự động hoặc `--interactive`) & kiểm chứng Homography.
+- `src/calibrate_all_train.py` — Hiệu chuẩn hàng loạt 4 clip train (`train_japan`, `train_korea`, `train_china`, `train_hylo_blue`).
+- `src/label_by_bg_subtraction.py` — Tự gán nhãn 2 lớp (`player`, `feet`) thuần OpenCV bằng trừ nền median Lab + khử bóng + lọc đa giác sân.
+- `src/train_model.py` — Huấn luyện `yolov8n.yaml` từ đầu (`pretrained=False`) & xuất biểu đồ kết quả.
+- `src/track_and_project.py` — Suy luận 10 phút, ghép đôi `player`–`feet`, xử lý đổi sân Set 1 → Set 2 & xuất `outputs/positions_10min.csv`.
+- `src/generate_heatmap.py` — Vẽ heatmap Gaussian KDE chuẩn BWF & thống kê vùng chiến thuật.
+- `src/render_demo.py` — Dựng video demo `< 2 phút` (`outputs/demo_badminton_heatmap.mp4`) đồng bộ trực tiếp với CSV.
+- `src/build_report.py` — Sinh báo cáo Word/PDF (`docs/Bao_Cao_Heatmap_Cau_Long.{docx,pdf}`).
 
 ---
 

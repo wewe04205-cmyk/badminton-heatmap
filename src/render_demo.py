@@ -174,17 +174,19 @@ def build_summary_card(panel_path: Path, model_metrics: dict, tac_stats: dict) -
     canvas[108:108 + nh, ox:ox + nw] = pr
 
     val_m = model_metrics.get("val_metrics", {})
+    test_m = model_metrics.get("test_metrics", {})
     pc = val_m.get("per_class", {})
     p_ap = pc.get("player", {}).get("mAP50", 0.0)
     f_ap = pc.get("feet", {}).get("mAP50", 0.0)
-    all_ap = val_m.get("mAP50", 0.0)
+    val_ap = val_m.get("mAP50", 0.0)
+    test_ap = test_m.get("mAP50", 0.0)
     fps_val = model_metrics.get("inference_fps_cpu", model_metrics.get("inference_fps", 0.0))
     direct_pct = tac_stats.get("direct_feet_pct_overall", 0.0)
     total_pts = tac_stats.get("total_samples", 0)
 
     kpis = [
-        ("mAP@50 TỔNG", f"{all_ap:.3f}"),
-        ("PLAYER / FEET mAP@50", f"{p_ap:.2f} / {f_ap:.2f}"),
+        ("mAP@50 (VAL / TEST)", f"{val_ap:.3f} / {test_ap:.3f}"),
+        ("VAL PLAYER / FEET", f"{p_ap:.2f} / {f_ap:.2f}"),
         ("CHÂN TRỰC TIẾP", f"{direct_pct:.1f}%"),
         ("MẪU 10 PHÚT", f"{total_pts:,} điểm"),
         ("TỐC ĐỘ CPU", f"{fps_val:.1f} FPS"),
@@ -207,7 +209,7 @@ def build_summary_card(panel_path: Path, model_metrics: dict, tac_stats: dict) -
         x0 = sx + i * (bw + gap)
         draw.rounded_rectangle([x0, sy, x0 + bw, sy + 92], radius=12, fill=(28, 68, 55), outline=(118, 224, 174), width=2)
         draw_centered_text(draw, x0 + bw // 2, sy + 14, k, load_font(14, True), (255, 209, 102))
-        draw_centered_text(draw, x0 + bw // 2, sy + 42, v, load_font(25, True), (255, 255, 255))
+        draw_centered_text(draw, x0 + bw // 2, sy + 43, v, load_font(23, True), (255, 255, 255))
     draw_centered_text(draw, OUT_W // 2, 662, "Cảm ơn thầy và các bạn đã theo dõi!", load_font(20, False), (205, 226, 218))
     return cv2.cvtColor(np.array(img_pil), cv2.COLOR_RGB2BGR)
 
@@ -431,13 +433,18 @@ def main() -> None:
     rt_start = 15.0
     rt_duration = 20.0
     rt_frames = int(round(rt_duration * FPS))
-    # Pre-seed heatmap lightly with points before t=15s
-    pre_df = df[df["time_sec"] < rt_start]
-    for row in pre_df.itertuples(index=False):
-        minimap.add_point(float(row.x_m), float(row.y_m))
+    # Single cursor over positions_10min.csv so pre-seed, 1x demo, and 15x fast-forward
+    # stay 100% synchronized and finish at the exact CSV count (5,836 points).
+    row_ptr = 0
+    n_all_rows = len(df)
+    while row_ptr < n_all_rows and float(df.iloc[row_ptr]["time_sec"]) < rt_start:
+        r = df.iloc[row_ptr]
+        minimap.add_point(float(r["x_m"]), float(r["y_m"]))
         total_pts += 1
+        row_ptr += 1
 
-    # Run detection every 4th video frame sequentially (zero AV1 random seeking!)
+    # Run detection every 4th video frame sequentially for live bounding boxes on left panel
+    # (zero AV1 random seeking!), while heatmap points & counter advance strictly from CSV.
     last_tracked = []
     cap.set(cv2.CAP_PROP_POS_FRAMES, int(rt_start * vid_fps))
     cur_t = rt_start
@@ -446,6 +453,20 @@ def main() -> None:
         if not ok or frame is None:
             break
         cur_t = rt_start + i / vid_fps
+        while row_ptr < n_all_rows and float(df.iloc[row_ptr]["time_sec"]) <= cur_t:
+            r = df.iloc[row_ptr]
+            xm, ym = float(r["x_m"]), float(r["y_m"])
+            minimap.add_point(xm, ym)
+            total_pts += 1
+            pname = str(r["player_name"])
+            tr = trails[pname]
+            if tr and np.hypot(xm - tr[-1][0], ym - tr[-1][1]) > 1.5:
+                tr.clear()
+            tr.append((xm, ym))
+            if len(tr) > 12:
+                tr.pop(0)
+            row_ptr += 1
+
         if i % 4 == 0:
             res = model.predict(frame, imgsz=args.imgsz, conf=0.25, verbose=False)[0]
             p_cands, f_cands = [], []
@@ -482,15 +503,6 @@ def main() -> None:
                     near_b = item
             tracked = [x for x in (far_b, near_b) if x is not None]
             last_tracked = tracked
-            for item in tracked:
-                minimap.add_point(item["x"], item["y"])
-                total_pts += 1
-                tr = trails[item["name"]]
-                if tr and np.hypot(item["x"] - tr[-1][0], item["y"] - tr[-1][1]) > 1.5:
-                    tr.clear()
-                tr.append((item["x"], item["y"]))
-                if len(tr) > 12:
-                    tr.pop(0)
 
         vis = frame.copy()
         ov_line = draw_bwf_overlay(vis, corners_px, H_inv=H_inv, line_color=(255, 255, 160), thickness=1, draw_labels=False)
@@ -517,21 +529,17 @@ def main() -> None:
     ff_end = 600.0
     ff_seconds = 38.0
     ff_frames = int(round(ff_seconds * FPS))
-    df_ff = df[df["time_sec"] >= ff_start].reset_index(drop=True)
-    row_ptr = 0
-    n_ff_rows = len(df_ff)
     trails = {"Kunlavut Vitidsarn": [], "Shi Yu Qi": []}
 
     # Sequential pass with cap.grab()/cap.retrieve() (10x faster than AV1 seeking!)
     last_vid_panel = np.zeros((468, 832, 3), dtype=np.uint8)
-    ff_start_f = int(round(ff_start * vid_fps))
     cur_f = int(round((rt_start + rt_frames / vid_fps) * vid_fps))
     for i in range(ff_frames):
         sim_t = ff_start + (i / max(1, ff_frames - 1)) * (ff_end - ff_start)
         markers = []
         latest_by_player: dict[str, tuple[float, float, float, float, int]] = {}
-        while row_ptr < n_ff_rows and float(df_ff.iloc[row_ptr]["time_sec"]) <= sim_t:
-            r = df_ff.iloc[row_ptr]
+        while row_ptr < n_all_rows and float(df.iloc[row_ptr]["time_sec"]) <= sim_t:
+            r = df.iloc[row_ptr]
             xm, ym = float(r["x_m"]), float(r["y_m"])
             minimap.add_point(xm, ym)
             total_pts += 1
@@ -570,7 +578,7 @@ def main() -> None:
         dash = compose_split_frame(last_vid_panel, mm_img, "TUA NHANH 15x TÍCH LŨY 10 PHÚT", sim_t, total_pts, sim_t >= args.swap_time)
         write_frame(dash)
         if i % 300 == 0:
-            print(f"  fast-forward frame {i}/{ff_frames} (sim_t={sim_t:.1f}s)", flush=True)
+            print(f"  fast-forward frame {i}/{ff_frames} (sim_t={sim_t:.1f}s, pts={total_pts})", flush=True)
 
     cap.release()
 
