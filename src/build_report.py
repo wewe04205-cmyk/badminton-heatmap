@@ -244,12 +244,12 @@ def build_report(repo_root: Path, output_docx: Path) -> None:
         doc,
         ["Thành viên", "MSSV", "Nhiệm vụ chính", "Đóng góp"],
         [
-            ["[Họ tên SV 1 — Nhóm trưởng]", "[MSSV 1]", "Quản lý dữ liệu, huấn luyện & đánh giá YOLOv8n", "25%"],
-            ["[Họ tên SV 2]", "[MSSV 2]", "Hiệu chuẩn 4 góc sân, ma trận Homography & kiểm sai số", "25%"],
-            ["[Họ tên SV 3]", "[MSSV 3]", "Pipeline tracking 10 phút, tách 2 VĐV & vẽ Heatmap BWF", "25%"],
-            ["[Họ tên SV 4]", "[MSSV 4]", "Video demo (<2 phút), tổng hợp báo cáo & đóng gói GitHub", "25%"],
+            ["Huỳnh Hoàng Tuyên", "[MSSV 1]", "Nguồn video, dữ liệu 2 lớp & huấn luyện YOLOv8n from scratch", "25%"],
+            ["Vinh", "[MSSV 2]", "Kiểm soát dữ liệu, huấn luyện mô hình & đánh giá chỉ số", "25%"],
+            ["Trường", "[MSSV 3]", "Hiệu chuẩn 4 góc sân, ma trận Homography & xuất CSV", "25%"],
+            ["Trí", "[MSSV 4]", "Vẽ Heatmap BWF, video demo (< 2 phút) & tổng hợp báo cáo", "25%"],
         ],
-        col_widths_cm=[5.2, 2.5, 7.2, 2.0],
+        col_widths_cm=[4.5, 2.3, 8.1, 2.0],
     )
 
     p_meta = doc.add_paragraph()
@@ -277,7 +277,7 @@ def build_report(repo_root: Path, output_docx: Path) -> None:
         "trong 10 phút thi đấu thực tế, đáp ứng đầy đủ các yêu cầu kỹ thuật của môn học:",
     )
     add_bullet(doc, "Không dùng thư viện nhận diện tư thế có sẵn: ", "Tuyệt đối không sử dụng MediaPipe, OpenPose, MoveNet, MMPose hay YOLO-Pose.")
-    add_bullet(doc, "Huấn luyện mô hình phát hiện riêng (2 lớp): ", "Tự chuẩn bị bộ dữ liệu cầu lông đa dạng góc/màu sân và huấn luyện YOLOv8n cho 2 lớp đối tượng: player (toàn thân VĐV) và feet (vùng bàn chân tiếp đất).")
+    add_bullet(doc, "Huấn luyện mô hình từ đầu (From Scratch, 2 lớp): ", "Tự chuẩn bị bộ dữ liệu cầu lông đa dạng 4 sân và huấn luyện kiến trúc yolov8n.yaml với pretrained=False (khởi tạo trọng số ngẫu nhiên, không dùng file trọng số học sẵn) cho 2 lớp: player (toàn thân VĐV) và feet (vùng bàn chân tiếp đất).")
     add_bullet(doc, "Chuyển đổi tọa độ thực bằng Homography: ", "Xác định 4 góc sân ngoài cùng theo chuẩn BWF (6.10 m × 13.40 m), tính ma trận biến đổi phối cảnh để chiếu điểm chạm đất của bàn chân từ pixel sang mét.")
     add_bullet(doc, "Thống kê 10 phút & trực quan hóa: ", "Xử lý trọn 10 phút thi đấu độc lập (Kunlavut Vitidsarn vs Shi Yu Qi), tự động xử lý đổi sân giữa Set 1 và Set 2, lọc trọng tài/giám biên ngoài sân, xuất heatmap và chỉ số chiến thuật.")
 
@@ -361,8 +361,8 @@ def build_report(repo_root: Path, output_docx: Path) -> None:
         doc,
         "Quy trình gán nhãn 2 lớp (0: player, 1: feet) được xây dựng hoàn toàn không dùng thư viện Pose: "
         "(1) Tính ảnh nền trung vị theo thời gian (temporal median background) để loại bỏ VĐV đang di chuyển; "
-        "(2) Đề xuất vùng người ứng viên bằng detector COCO chỉ lấy lớp person rồi lọc chặt theo đa giác sân đã hiệu chuẩn "
-        "để tự động loại toàn bộ trọng tài, giám biên, khán giả và các khung hình có nhân viên lau sân (>= 3 người trong sân); "
+        "(2) Lọc chặt theo đa giác sân đã hiệu chuẩn để tự động loại toàn bộ trọng tài, giám biên, khán giả và các khung hình "
+        "có nhân viên lau sân (>= 3 người trong sân); "
         "(3) Tách mặt nạ bóng người trong không gian màu Lab (kết hợp khử bóng đổ có độ bão hòa thấp), sau đó xác định khung bao "
         "feet ôm gọn phần thấp nhất (10%–19% chiều cao người) chứa cả 2 bàn chân và kiểm duyệt trực quan trên lưới ảnh contact sheet.",
     )
@@ -426,18 +426,42 @@ def build_report(repo_root: Path, output_docx: Path) -> None:
         "để thống kê quãng đường không bị sai lệch bởi chuyển cảnh.",
     )
 
+    add_heading(doc, "3.4. Quá trình thực nghiệm và lý giải các quyết định kỹ thuật", level=2)
+    add_bullet(
+        doc,
+        "Lọc nguồn video không chói bóng và không quay cận mặt: ",
+        "Ban đầu nhóm thử nghiệm video India Open 2026 và Malaysia Masters 2026 nhưng loại bỏ vì mặt sân phản quang đèn trần mạnh "
+        "và góc dưới sân bị cắt nhẹ. Nhóm chuyển sang 4 giải BWF Court 2/3 có mặt thảm lì, ánh sáng đều (Japan, Korea, China, "
+        "sân xanh dương HYLO) cho tập Train/Val, và chọn riêng video highlight góc cố định Kunlavut vs Shi Yu Qi (Paris) làm tập Test 10 phút.",
+    )
+    add_bullet(
+        doc,
+        "Vì sao chọn 2 lớp (player + feet) và huấn luyện from scratch: ",
+        "Nếu chỉ khoanh 1 nhãn player, khi VĐV sải chân hoặc giơ tay rộng lệch sang bên, cạnh đáy khung toàn thân không phản ánh "
+        "đúng trọng tâm giữa hai bàn chân. Việc thêm nhãn feet giúp định vị trực tiếp điểm tiếp đất. Để tuân thủ tuyệt đối yêu cầu "
+        "không dùng trọng số có sẵn, mô hình chỉ mượn cấu hình kiến trúc yolov8n.yaml và đặt pretrained=False để tự học toàn bộ trọng số trên GPU Tesla T4.",
+    )
+    add_bullet(
+        doc,
+        "Các lỗi thực tế đã phát hiện và khắc phục trong quá trình làm: ",
+        "(i) Cạnh trên sân test ban đầu bị dải lưới che làm thuật toán tự dò bắt nhầm vạch giao cầu ngắn (sai số 10.47 cm) → "
+        "tinh chỉnh bằng hồi quy Huber và đỉnh vạch trắng sub-pixel giúp giảm sai số xuống còn 4.34 cm (1.35 px); "
+        "(ii) Trong tập Korea xuất hiện nhân viên lau sân giữa giờ → tự động loại khung hình có ≥ 3 người trong đa giác sân; "
+        "(iii) Phát hiện chính xác VĐV đổi sân tại t = 454.5s để xoay tọa độ 180° gom trọn 10 phút cho từng VĐV.",
+    )
+
     # ==================== CHƯƠNG 4: THỰC NGHIỆM VÀ KẾT QUẢ ====================
     add_heading(doc, "4. THỰC NGHIỆM VÀ PHÂN TÍCH KẾT QUẢ", level=1)
-    add_heading(doc, "4.1. Cấu hình huấn luyện và độ chính xác mô hình YOLOv8n", level=2)
+    add_heading(doc, "4.1. Cấu hình huấn luyện và độ chính xác mô hình YOLOv8n (From Scratch)", level=2)
+    fps_val = model_metrics.get("inference_fps_cpu", model_metrics.get("inference_fps", 0.0))
     add_body(
         doc,
-        f"Mô hình cơ sở {Path(model_metrics['base_model']).name} được tinh chỉnh (fine-tune) trên tập 282 ảnh huấn luyện (564 player, 564 feet) "
-        f"với kích thước đầu vào {model_metrics['imgsz']}×{model_metrics['imgsz']}, batch size {model_metrics['batch']}, "
-        f"{model_metrics['epochs_configured']} epochs trên {model_metrics['device'].upper()} (thời gian huấn luyện "
-        f"{model_metrics['train_time_minutes']:.1f} phút). Tăng cường dữ liệu áp dụng lật ngang (fliplr = 0.5), biến đổi độ sáng nhẹ "
-        "(hsv_v = 0.25), co giãn tỉ lệ (scale = 0.35), tắt hoàn toàn lật dọc (flipud = 0.0) và xoay góc để bảo toàn hình học sân. "
-        f"File trọng số xuất ra (models/best.pt) chỉ nặng {model_metrics['weights_size_mb']:.2f} MB, suy luận đạt "
-        f"{model_metrics['inference_fps']:.1f} FPS trên CPU Intel Core i5-8265U.",
+        f"Kiến trúc {Path(model_metrics['base_model']).name} được huấn luyện hoàn toàn từ đầu (pretrained=False, trọng số khởi tạo "
+        f"ngẫu nhiên) trên tập 282 ảnh huấn luyện (564 player, 564 feet) với kích thước đầu vào {model_metrics['imgsz']}×{model_metrics['imgsz']}, "
+        f"batch size {model_metrics['batch']}, {model_metrics['epochs_configured']} epochs trên {model_metrics['device']} "
+        f"(thời gian huấn luyện {model_metrics['train_time_minutes']:.1f} phút). Tăng cường dữ liệu gồm lật ngang (fliplr = 0.5), "
+        "mosaic = 0.8 (tắt ở 15 epochs cuối), biến đổi độ sáng nhẹ (hsv_v = 0.25), tắt hoàn toàn lật dọc (flipud = 0.0) và xoay góc. "
+        f"File trọng số xuất ra (models/best.pt) chỉ nặng {model_metrics['weights_size_mb']:.2f} MB, tốc độ suy luận đạt {fps_val:.1f} FPS trên CPU.",
     )
     vm = model_metrics["val_metrics"]
     tm = model_metrics.get("test_metrics") or {}
@@ -463,7 +487,7 @@ def build_report(repo_root: Path, output_docx: Path) -> None:
     add_figure(
         doc,
         repo_root / "outputs" / "training_results" / "results.png",
-        "Hình 4. Biểu đồ hàm mất mát (box/cls/dfl loss) và chỉ số Precision, Recall, mAP qua quá trình huấn luyện YOLOv8n.",
+        "Hình 4. Biểu đồ huấn luyện từ đầu (yolov8n.yaml, pretrained=False, 150 epochs): xuất phát từ mAP = 0.0 và hội tụ ổn định tới epoch 126–150.",
         width_cm=15.5,
     )
     add_figure(
@@ -532,9 +556,9 @@ def build_report(repo_root: Path, output_docx: Path) -> None:
     # ==================== CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN ====================
     add_heading(doc, "5. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN", level=1)
     add_heading(doc, "5.1. Kết quả đạt được", level=2)
-    add_bullet(doc, "Tuân thủ hoàn toàn ràng buộc đề tài: ", "Không sử dụng bất kỳ thư viện nhận diện tư thế (MediaPipe, OpenPose, YOLO-Pose...) nào; toàn bộ quy trình sử dụng mô hình phát hiện 2 lớp tự huấn luyện (YOLOv8n) và hình học chiếu xạ ảnh cổ điển.")
-    add_bullet(doc, "Độ chính xác hiệu chuẩn & định vị cao: ", f"Sai số tái chiếu Homography trung bình {hom_metrics['mean_error_px']:.2f} px ({hom_metrics['mean_error_cm']:.2f} cm trên 10 giao điểm; 1.14–2.22 cm trên các giao điểm chữ thập); mô hình đạt mAP@50 = {vm['mAP50']:.3f} trên tập validation và {tm.get('mAP50', 0):.3f} trên tập test độc lập.")
-    add_bullet(doc, "Sản phẩm hoàn chỉnh, dễ tái lập: ", "Đầy đủ mã nguồn có tổ chức, trọng số models/best.pt, notebook huấn luyện Google Colab (tùy chọn nâng cấp YOLOv8s), dữ liệu tọa độ positions_10min.csv, bộ ảnh heatmap chuẩn BWF và video demo (< 2 phút) chia đôi màn hình.")
+    add_bullet(doc, "Tuân thủ hoàn toàn ràng buộc đề tài: ", "Không sử dụng bất kỳ thư viện nhận diện tư thế (MediaPipe, OpenPose, YOLO-Pose...) nào và không dùng trọng số học sẵn (pretrained=False); toàn bộ trọng số được huấn luyện từ đầu trên kiến trúc yolov8n.yaml bằng dữ liệu riêng của nhóm.")
+    add_bullet(doc, "Độ chính xác hiệu chuẩn & định vị cao: ", f"Sai số tái chiếu Homography trung bình {hom_metrics['mean_error_px']:.2f} px ({hom_metrics['mean_error_cm']:.2f} cm trên 10 giao điểm; 1.14–2.22 cm trên các giao điểm chữ thập); mô hình from-scratch đạt mAP@50 = {vm['mAP50']:.3f} trên tập validation và {tm.get('mAP50', 0):.3f} trên tập test độc lập.")
+    add_bullet(doc, "Sản phẩm hoàn chỉnh, dễ tái lập: ", "Đầy đủ mã nguồn có tổ chức, trọng số models/best.pt (5.95 MB, pretrained=False), notebook huấn luyện Google Colab GPU T4, dữ liệu tọa độ positions_10min.csv, bộ ảnh heatmap chuẩn BWF và video demo (< 2 phút) chia đôi màn hình.")
 
     add_heading(doc, "5.2. Hạn chế và hướng phát triển", level=2)
     add_bullet(doc, "Sai số độ cao khi nhảy đập cầu: ", "Phép chiếu Homography giả định bàn chân luôn nằm trên mặt phẳng sân (Z = 0). Khi VĐV bật nhảy đập cầu ở cuối sân, điểm chiếu có thể lệch nhẹ về phía sau/trên sân; có thể khắc phục bằng phát hiện trạng thái rời mặt đất (theo dõi độ cao đột biến của feet so với quỹ đạo lân cận).")

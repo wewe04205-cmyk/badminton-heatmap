@@ -1,57 +1,57 @@
 {
-  "total_samples": 5869,
+  "total_samples": 5836,
   "time_range_sec": [
     0.0,
     599.8
   ],
-  "direct_feet_pct_overall": 98.18,
+  "direct_feet_pct_overall": 97.41,
   "smoothing_sigma_m": 0.23,
   "players": [
     {
       "player_name": "Kunlavut Vitidsarn",
-      "samples": 2978,
-      "direct_feet_pct": 99.19,
+      "samples": 2966,
+      "direct_feet_pct": 98.89,
       "mean_position_m": {
-        "x_norm": 2.89,
-        "y_norm": 10.64,
-        "dist_from_net_m": 3.94
+        "x_norm": 2.9,
+        "y_norm": 10.63,
+        "dist_from_net_m": 3.93
       },
       "depth_zones_pct": {
         "front_net": 3.8,
-        "mid_base": 77.6,
-        "back_rear": 18.6
+        "mid_base": 77.1,
+        "back_rear": 19.1
       },
       "lateral_zones_pct": {
-        "left": 20.9,
-        "center": 71.5,
-        "right": 7.7
+        "left": 20.3,
+        "center": 70.9,
+        "right": 8.8
       },
-      "filtered_distance_m": 950.0,
-      "avg_active_speed_mps": 1.63,
-      "cut_jumps_ignored": 61
+      "filtered_distance_m": 934.6,
+      "avg_active_speed_mps": 1.62,
+      "cut_jumps_ignored": 75
     },
     {
       "player_name": "Shi Yu Qi",
-      "samples": 2891,
-      "direct_feet_pct": 97.13,
+      "samples": 2870,
+      "direct_feet_pct": 95.89,
       "mean_position_m": {
-        "x_norm": 2.96,
-        "y_norm": 10.3,
-        "dist_from_net_m": 3.6
+        "x_norm": 2.95,
+        "y_norm": 10.26,
+        "dist_from_net_m": 3.56
       },
       "depth_zones_pct": {
-        "front_net": 8.0,
-        "mid_base": 76.4,
-        "back_rear": 15.7
+        "front_net": 9.8,
+        "mid_base": 74.0,
+        "back_rear": 16.2
       },
       "lateral_zones_pct": {
-        "left": 17.1,
-        "center": 72.2,
+        "left": 17.5,
+        "center": 71.8,
         "right": 10.7
       },
-      "filtered_distance_m": 1023.2,
+      "filtered_distance_m": 1009.0,
       "avg_active_speed_mps": 1.82,
-      "cut_jumps_ignored": 83
+      "cut_jumps_ignored": 91
     }
   ]
 }

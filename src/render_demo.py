@@ -100,7 +100,7 @@ def build_title_card() -> np.ndarray:
     # 4-stage pipeline boxes
     steps = [
         ("1. HIỆU CHUẨN SÂN", "4 góc sân & Homography\n(6.10m × 13.40m)"),
-        ("2. YOLOv8n TỰ TRAIN", "2 lớp: player + feet\n(Không dùng MediaPipe)"),
+        ("2. YOLOv8n FROM SCRATCH", "yolov8n.yaml (pretrained=False)\n2 lớp: player + feet"),
         ("3. CHIẾU TỌA ĐỘ", "Ánh xạ bàn chân\nvà xử lý đổi sân"),
         ("4. HEATMAP 10 PHÚT", "Gaussian KDE\nvà phân tích chiến thuật"),
     ]
@@ -178,7 +178,7 @@ def build_summary_card(panel_path: Path, model_metrics: dict, tac_stats: dict) -
     p_ap = pc.get("player", {}).get("mAP50", 0.0)
     f_ap = pc.get("feet", {}).get("mAP50", 0.0)
     all_ap = val_m.get("mAP50", 0.0)
-    fps_val = model_metrics.get("inference_fps", 0.0)
+    fps_val = model_metrics.get("inference_fps_cpu", model_metrics.get("inference_fps", 0.0))
     direct_pct = tac_stats.get("direct_feet_pct_overall", 0.0)
     total_pts = tac_stats.get("total_samples", 0)
 
@@ -199,7 +199,7 @@ def build_summary_card(panel_path: Path, model_metrics: dict, tac_stats: dict) -
         draw,
         OUT_W // 2,
         66,
-        "Model tự train YOLOv8n (2 lớp: player + feet)  •  Không dùng MediaPipe hay thư viện Pose",
+        "Kiến trúc yolov8n.yaml train từ đầu (pretrained=False, 2 lớp: player + feet)  •  Không dùng MediaPipe",
         load_font(18, False),
         (186, 220, 206),
     )
@@ -375,6 +375,7 @@ def main() -> None:
     parser.add_argument("--output", required=True)
     parser.add_argument("--ffmpeg", default="ffmpeg")
     parser.add_argument("--swap-time", type=float, default=462.0)
+    parser.add_argument("--imgsz", type=int, default=640)
     args = parser.parse_args()
 
     out_path = Path(args.output)
@@ -446,7 +447,7 @@ def main() -> None:
             break
         cur_t = rt_start + i / vid_fps
         if i % 4 == 0:
-            res = model.predict(frame, imgsz=416, conf=0.25, verbose=False)[0]
+            res = model.predict(frame, imgsz=args.imgsz, conf=0.25, verbose=False)[0]
             p_cands, f_cands = [], []
             if res.boxes is not None:
                 for b in res.boxes:

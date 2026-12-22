@@ -5,25 +5,25 @@
   "duration_min": 10.0,
   "sampled_frames": 3000,
   "effective_sample_fps": 5.0,
-  "total_detections": 5869,
-  "direct_feet_detections": 5762,
-  "direct_feet_pct": 98.18,
-  "fallback_detections": 107,
+  "total_detections": 5836,
+  "direct_feet_detections": 5685,
+  "direct_feet_pct": 97.41,
+  "fallback_detections": 151,
   "swap_times_sec": [
     454.5
   ],
   "players": {
     "Kunlavut Vitidsarn": {
-      "samples": 2978,
-      "direct_feet_pct": 99.19,
-      "distance_m_filtered": 950.0,
-      "cut_jumps_ignored": 61
+      "samples": 2966,
+      "direct_feet_pct": 98.89,
+      "distance_m_filtered": 934.6,
+      "cut_jumps_ignored": 75
     },
     "Shi Yu Qi": {
-      "samples": 2891,
-      "direct_feet_pct": 97.13,
-      "distance_m_filtered": 1023.2,
-      "cut_jumps_ignored": 83
+      "samples": 2870,
+      "direct_feet_pct": 95.89,
+      "distance_m_filtered": 1009.0,
+      "cut_jumps_ignored": 91
     }
   }
 }
