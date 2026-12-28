@@ -1,4 +1,4 @@
-"""Generate BWF-accurate 2D badminton activity heatmaps and tactical zone analytics from CSV."""
+"""Tạo bản đồ nhiệt (Heatmap) vùng di chuyển chuẩn BWF và thống kê vùng sân từ file CSV."""
 
 from __future__ import annotations
 

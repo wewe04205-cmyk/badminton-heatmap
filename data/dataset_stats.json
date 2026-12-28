@@ -1,5 +1,5 @@
 {
-  "method": "Temporal median background subtraction + Lab chroma shadow suppression + court-polygon filtering (zero pose libraries)",
+  "method": "Trừ nền trung vị theo thời gian kết hợp khử bóng không gian màu Lab và lọc đa giác sân",
   "classes": {
     "0": "player",
     "1": "feet"

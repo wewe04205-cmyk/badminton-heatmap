@@ -1,9 +1,6 @@
-"""Extract evenly spaced frames from badminton match videos using OpenCV.
+"""Cắt khung hình định kỳ từ video thi đấu cầu lông bằng OpenCV để tạo tập ảnh huấn luyện.
 
-Designed to be simple and reusable by all 4 team members when building the
-training dataset (~100-150 frames per member).
-
-Example:
+Ví dụ:
     python src/extract_frames.py --video match.mp4 --output data/frames --prefix tv1 --count 120
 """
 

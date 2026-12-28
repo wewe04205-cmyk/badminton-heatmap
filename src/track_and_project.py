@@ -1,8 +1,6 @@
-"""Run the custom-trained 2-class YOLOv8 model (`player` + `feet`) on a full 10-minute video,
-project foot ground-contact coordinates via Homography to real BWF court meters (6.10m x 13.40m),
-handle Game 1 -> Game 2 side swaps, detect rally jump-cuts, and export positions CSV.
-
-ZERO pose-estimation libraries used.
+"""Chạy suy luận mô hình YOLOv8n 2 lớp (player, feet) trên 10 phút video, ghép cặp bàn chân
+với vận động viên, chiếu qua ma trận Homography sang tọa độ sân chuẩn BWF (6.10m x 13.40m),
+chuẩn hóa đổi sân giữa các ván, lọc bước nhảy chuyển cảnh và xuất file CSV.
 """
 
 from __future__ import annotations

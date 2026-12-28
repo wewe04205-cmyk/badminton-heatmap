@@ -1,7 +1,4 @@
-"""Train and evaluate YOLOv8n (`player` + `feet`) 100% FROM SCRATCH (`yolov8n.yaml`, `pretrained=False`).
-
-NO pretrained `.pt` weights and NO pose estimation libraries (MediaPipe/OpenPose/YOLO-Pose) are used.
-"""
+"""Huấn luyện và đánh giá mô hình YOLOv8n (2 lớp: player, feet) khởi tạo từ kiến trúc yolov8n.yaml (pretrained=False)."""
 
 from __future__ import annotations
 

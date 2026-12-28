@@ -1,13 +1,9 @@
-"""Render a polished < 2-minute demo video (`1280x720`, H.264 `yuv420p`) showcasing:
-  0:00 - 0:10 : Title & 4-stage pipeline overview card
-  0:10 - 0:22 : Court calibration & Homography reprojection verification
-  0:22 - 0:42 : 1x real-time split-screen demo (custom YOLOv8n tracking + live 2D BWF minimap)
-  0:42 - 1:20 : 15x fast-forward 10-minute accumulation (00:35 -> 10:00, growing heatmap)
-  1:20 - 1:40 : Final 10-minute heatmaps, tracking crop & model metrics summary card
-
-Total duration: 100 seconds (strictly < 120 seconds).
-Uses Segoe UI via Pillow for crisp Vietnamese typography, rounded broadcast cards/pills,
-and ffmpeg pipe for universally playable H.264 encoding.
+"""Dựng video demo (< 2 phút, 1280x720, H.264) gồm 5 phân đoạn:
+  0:00 - 0:10 : Giới thiệu đề tài và quy trình 4 bước
+  0:10 - 0:22 : Kiểm chứng hiệu chuẩn 4 góc sân và phép chiếu Homography
+  0:22 - 0:42 : Phát 1x kết hợp nhận diện VĐV/bàn chân và minimap 2D BWF trực tiếp
+  0:42 - 1:20 : Tua nhanh 15x tích lũy tọa độ suốt 10 phút thi đấu (00:35 -> 10:00)
+  1:20 - 1:40 : Tổng kết Heatmap 10 phút và các chỉ số đánh giá mô hình
 """
 
 from __future__ import annotations

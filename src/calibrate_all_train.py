@@ -1,4 +1,4 @@
-"""Calibrate all training clips (and optional test clip) and export a 2x2 visual verification grid."""
+"""Hiệu chuẩn tự động 4 góc sân cho 4 video huấn luyện và xuất ảnh kiểm chứng 2x2."""
 
 from __future__ import annotations
 

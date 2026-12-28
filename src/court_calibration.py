@@ -1,19 +1,16 @@
-"""Badminton court corner detection, interactive calibration, and Homography utilities.
+"""Hiệu chuẩn 4 góc sân cầu lông và tính ma trận Homography theo kích thước chuẩn BWF.
 
-Official BWF badminton court dimensions (in meters):
-- Total doubles width (X):  6.10 m  (0.00 to 6.10)
-- Total court length (Y):  13.40 m  (0.00 = far baseline, 13.40 = near baseline)
-- Singles sideline inset:   0.46 m  (singles X: 0.46 to 5.64)
-- Net position (Y):         6.70 m
-- Short service lines (Y):  6.70 - 1.98 = 4.72 m (far), 6.70 + 1.98 = 8.68 m (near)
-- Doubles long service (Y): 0.76 m (far), 13.40 - 0.76 = 12.64 m (near)
-- Center line (X):          3.05 m (from baseline to short service line on each side)
+Kích thước sân chuẩn BWF (mét):
+- Chiều rộng sân đôi (X): 6.10 m (0.00 -> 6.10)
+- Chiều dài sân (Y):      13.40 m (0.00 = biên cuối sân xa, 13.40 = biên cuối sân gần)
+- Đường biên đơn (X):     0.46 m và 5.64 m
+- Vị trí lưới (Y):        6.70 m
+- Vạch giao cầu ngắn (Y): 4.72 m (sân xa) và 8.68 m (sân gần)
+- Vạch giao cầu dài (Y):  0.76 m (sân xa) và 12.64 m (sân gần)
+- Đường trung tâm (X):    3.05 m
 
-Corner order convention: [TL, TR, BR, BL]
-  TL -> (0.00, 0.00)  far-left outer doubles corner
-  TR -> (6.10, 0.00)  far-right outer doubles corner
-  BR -> (6.10, 13.40) near-right outer doubles corner
-  BL -> (0.00, 13.40) near-left outer doubles corner
+Quy ước thứ tự 4 góc [TL, TR, BR, BL]:
+  TL -> (0.00, 0.00), TR -> (6.10, 0.00), BR -> (6.10, 13.40), BL -> (0.00, 13.40)
 """
 
 from __future__ import annotations

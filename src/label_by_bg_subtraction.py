@@ -1,15 +1,10 @@
-"""Pure-OpenCV auto-labeling script for fixed-camera badminton footage.
+"""Tạo nhãn 2 lớp (0: player, 1: feet) bằng OpenCV cho video cầu lông góc quay cố định.
 
-Generates 2-class YOLO bounding boxes (`0: player`, `1: feet`) using:
-  1. Temporal median background subtraction in CIE Lab color space.
-  2. Low-chroma shadow suppression (keeps real foreground, rejects dark floor shadows).
-  3. Calibrated court-polygon filtering (rejects spectators, umpires, line judges,
-     and frames with >= 3 large blobs such as moppers or set breaks).
-  4. Connected-component player selection (strictly 1 far + 1 near player) and
-     lower-strip foot box extraction (10% - 19% of player box height).
-
-Strictly ZERO pose-estimation libraries (no MediaPipe/OpenPose/MoveNet/YOLO-Pose)
-and ZERO pretrained detection models (no YOLO weights, pure OpenCV + NumPy).
+Quy trình xử lý:
+  1. Tính ảnh nền trung vị theo thời gian và tách tiền cảnh trong không gian màu Lab.
+  2. Khử bóng đổ có độ bão hòa thấp trên mặt thảm sân.
+  3. Lọc theo đa giác sân đã hiệu chuẩn, loại khung hình có số người khác 2.
+  4. Khoanh vùng bàn chân (10% - 19% phần đáy khung bao VĐV) và xuất nhãn định dạng YOLO.
 """
 
 from __future__ import annotations
